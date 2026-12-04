@@ -72,6 +72,26 @@ def friends_of(user_id):
     ).all()
 
 
+def friend_ids_select(user_id):
+    """A SELECT of the ids of user_id's friends, for use inside other queries."""
+    back = aliased(Follow)
+    return (
+        db.select(Follow.followed_id)
+        .join(
+            back,
+            sa.and_(
+                back.follower_id == Follow.followed_id,
+                back.followed_id == Follow.follower_id,
+            ),
+        )
+        .where(Follow.follower_id == user_id)
+    )
+
+
+def are_friends(user_id, other_id):
+    return is_following(user_id, other_id) and is_following(other_id, user_id)
+
+
 def following_ids(user_id):
     return set(
         db.session.scalars(

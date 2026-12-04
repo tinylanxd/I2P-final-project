@@ -17,6 +17,22 @@
       </select>
     </label>
 
+    {% if friends %}
+    <fieldset>
+      <legend>和哪些好友一起抽（選「和好友一起」時使用）</legend>
+      <div class="price-options">
+        {% for f in friends %}
+        <label class="check">
+          <input type="checkbox" name="friend" value="{{ f.id }}" {% if f.id in chosen_ids %}checked{% endif %}>
+          {{ f.display_name }}
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% elif scope == 'friends' %}
+    <p class="meta">你還沒有好友（互相追蹤才算好友），目前只會從你自己的餐廳抽</p>
+    {% endif %}
+
     <label>抽幾間
       <select name="count">
         {% for n in count_options %}
@@ -51,6 +67,9 @@
     <p class="meta" id="pick-status" aria-live="polite"></p>
   </form>
 
+  {% if scope == 'friends' and drawn and friends and not chosen_ids %}
+  <p class="meta">沒有勾選好友，這次只從你自己的餐廳抽</p>
+  {% endif %}
   {% if error %}
   <p class="message error" role="alert">{{ error }}</p>
   {% elif results %}
@@ -68,6 +87,7 @@
     {% if result.distance %}<p>🚶 距離{{ result.distance }}</p>{% endif %}
     {% if result.unknown_distance %}<p class="meta">沒有座標，無法確認距離</p>{% endif %}
     {% if result.unknown_price %}<p class="meta">未設定價位</p>{% endif %}
+    <p class="meta">{{ '我的餐廳' if r.user_id == me else '分享者：' ~ r.owner.username }}</p>
     {% if r.address %}<p>📍 {{ r.address }}</p>{% endif %}
     {% if r.address or r.latitude is not none %}<p>{{ map_link(r) }}</p>{% endif %}
   </article>

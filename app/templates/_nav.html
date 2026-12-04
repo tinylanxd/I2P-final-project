@@ -2,6 +2,8 @@
    It is the same HTML in the same place on every page, so the buttons never move. #}
 {% set here = request.endpoint %}
 {% set list_scope = scope if here == 'restaurants.index' else none %}
+{# The friends picked on the "friends" tab go along to the pick page too. #}
+{% set list_friends = (chosen_ids or none) if list_scope == 'friends' else none %}
 
 {% macro nav_button(label, href, active) -%}
 <a class="button{{ '' if active else ' secondary' }}" href="{{ href }}"
@@ -16,7 +18,7 @@
     {{ nav_button('♥ 我的收藏', url_for('restaurants.index', scope='favorites'), list_scope == 'favorites') }}
     {{ nav_button('＋ 新增餐廳', url_for('restaurants.new'), here == 'restaurants.new') }}
     {# On the list page, draw from the scope being viewed. #}
-    {{ nav_button('🎲 隨機抽一間', url_for('restaurants.pick', scope=list_scope), here == 'restaurants.pick') }}
+    {{ nav_button('🎲 隨機抽一間', url_for('restaurants.pick', scope=list_scope, friend=list_friends), here == 'restaurants.pick') }}
     {{ nav_button('👥 好友', url_for('social.friends'), here == 'social.friends') }}
   </nav>
   <div class="nav-user">

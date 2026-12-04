@@ -6,6 +6,9 @@ db = SQLAlchemy()
 # Self-reported price per person; the key is stored in Restaurant.price_level.
 PRICE_LEVELS = {1: "每人 150 元以下", 2: "每人 150–300 元", 3: "每人 300 元以上"}
 
+# Who can see a restaurant besides its owner (see Restaurant.visibility).
+VISIBILITY_LABELS = {"private": "私人", "friends": "好友可見", "public": "公開"}
+
 
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -30,6 +33,10 @@ class Restaurant(db.Model):
 
     - personal database: rows whose user_id is the current user
     - public database:   rows whose is_public is True (visible to everyone)
+
+    A row that is not public but has friends_only set is visible to the owner's
+    friends (people who follow each other). Use the `visibility` property to
+    read or change the two columns together.
     """
 
     id = db.Column(db.Integer, primary_key=True)
@@ -39,6 +46,9 @@ class Restaurant(db.Model):
     category = db.Column(db.String(30), nullable=False, default="")
     note = db.Column(db.String(200), nullable=False, default="")
     is_public = db.Column(db.Boolean, nullable=False, default=False)
+    # Nullable so add_missing_columns can add it to an older database, where
+    # existing rows get NULL and so keep their old private / public meaning.
+    friends_only = db.Column(db.Boolean)
     # A key of PRICE_LEVELS, or None when the user did not choose one.
     price_level = db.Column(db.Integer)
     # Optional coordinates, filled from the browser's "use my location" button.
@@ -59,6 +69,20 @@ class Restaurant(db.Model):
         order_by="Review.id",
     )
     favorites = db.relationship("Favorite", cascade="all, delete-orphan")
+
+    @property
+    def visibility(self):
+        """One of the keys of VISIBILITY_LABELS. Public wins over friends_only."""
+        if self.is_public:
+            return "public"
+        return "friends" if self.friends_only else "private"
+
+    @visibility.setter
+    def visibility(self, value):
+        if value not in VISIBILITY_LABELS:
+            raise ValueError(f"unknown visibility: {value}")
+        self.is_public = value == "public"
+        self.friends_only = value == "friends"
 
 
 class MenuItem(db.Model):

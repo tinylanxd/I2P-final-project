@@ -5,7 +5,7 @@ from flask import Blueprint, redirect, render_template, session, url_for
 from .auth import login_required
 from .models import Restaurant, db
 from .picker import weighted_sample
-from .restaurants import rating_stats, saved_source_ids
+from .restaurants import rating_stats, saved_source_ids, visible_to
 
 bp = Blueprint("main", __name__)
 
@@ -18,7 +18,8 @@ def recommend(me):
     """Pick restaurants for the home page. Returns (picks, rating stats).
 
     Up to half come from the user's own restaurants and the rest from other
-    people's public ones; when one side has too few, the other fills the gap.
+    people's ones the user may see (public, or friends-only from a friend);
+    when one side has too few, the other fills the gap.
     The higher a restaurant's average rating, the more likely it is picked.
     """
     mine = db.session.scalars(
@@ -26,8 +27,8 @@ def recommend(me):
     ).all()
     public = db.session.scalars(
         db.select(Restaurant).where(
-            Restaurant.is_public.is_(True),
-            # The user's own public restaurants are already in `mine`,
+            visible_to(me),
+            # The user's own restaurants are already in `mine`,
             Restaurant.user_id != me,
             # and so are the private copies they saved of public ones.
             Restaurant.id.not_in(saved_source_ids(me)),

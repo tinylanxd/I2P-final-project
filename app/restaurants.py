@@ -16,7 +16,15 @@ from flask import (
 
 from .auth import login_required
 from .location import get_user_location
-from .models import PRICE_LEVELS, Favorite, MenuItem, Restaurant, Review, db
+from .models import (
+    PRICE_LEVELS,
+    VISIBILITY_LABELS,
+    Favorite,
+    MenuItem,
+    Restaurant,
+    Review,
+    db,
+)
 from .picker import (
     DISTANCE_OPTIONS,
     MAX_PICK_COUNT,
@@ -24,18 +32,30 @@ from .picker import (
     format_distance,
     within_distance,
 )
+from .social import are_friends, friend_ids_select, friends_of
 
 bp = Blueprint("restaurants", __name__, url_prefix="/restaurants")
 
 LIMITS = {"name": 50, "address": 200, "category": 30, "note": 200}
 LABELS = {"name": "餐廳名稱", "address": "地址", "category": "分類", "note": "備註"}
-SCOPES = ("mine", "public", "favorites")
-SCOPE_LABELS = {"mine": "我的餐廳", "public": "公用餐廳", "favorites": "我的收藏"}
+SCOPES = ("mine", "public", "favorites", "friends")
+SCOPE_LABELS = {
+    "mine": "我的餐廳",
+    "public": "公用餐廳",
+    "favorites": "我的收藏",
+    "friends": "和好友一起",
+}
 
 # Form and query-string values ("1", "500", ...) mapped to their typed keys.
 PRICE_CHOICES = {str(level): level for level in PRICE_LEVELS}
 DISTANCE_CHOICES = {str(metres): metres for metres in DISTANCE_OPTIONS}
 COUNT_CHOICES = {str(n): n for n in range(1, MAX_PICK_COUNT + 1)}
+
+SHARE_MESSAGES = {
+    "private": "已設為私人，只有你看得到",
+    "friends": "已設為好友可見，你的好友都看得到",
+    "public": "已公開到公用資料庫",
+}
 
 MAX_ITEMS = 30
 MAX_ITEM_NAME = 50
@@ -46,6 +66,7 @@ MAX_COMMENT = 200
 def share_price_levels(state):
     # A global, not a context variable, so imported macros can use it too.
     state.app.jinja_env.globals["PRICE_LEVELS"] = PRICE_LEVELS
+    state.app.jinja_env.globals["VISIBILITY_LABELS"] = VISIBILITY_LABELS
 
 
 # ---------------------------------------------------------------- helpers
@@ -58,7 +79,7 @@ def get_scope(value):
 def blank_form():
     form = {key: "" for key in LIMITS}
     form.update(
-        is_public=False,
+        visibility="private",
         price_level="",
         latitude="",
         longitude="",
@@ -89,6 +110,9 @@ def validate(form, parsed):
             return f"{LABELS[key]}不能超過 {limit} 個字元"
     if len(form["review_comment"]) > MAX_COMMENT:
         return f"評價內容不能超過 {MAX_COMMENT} 個字元"
+    # .get: callers that build the dict themselves may leave visibility out.
+    if form.get("visibility", "private") not in VISIBILITY_LABELS:
+        return "可見範圍不正確"
 
     # Price level: optional, "" means "not sure".
     if form["price_level"] and form["price_level"] not in PRICE_CHOICES:
@@ -139,7 +163,10 @@ def validate(form, parsed):
 def read_form():
     """Read the restaurant form. Returns (form for re-display, parsed values, error)."""
     form = {key: request.form.get(key, "").strip() for key in LIMITS}
-    form["is_public"] = bool(request.form.get("is_public"))
+    form["visibility"] = request.form.get("visibility", "").strip()
+    if not form["visibility"]:
+        # Older forms (and tests) send only the is_public checkbox.
+        form["visibility"] = "public" if request.form.get("is_public") else "private"
     form["price_level"] = request.form.get("price_level", "").strip()
     form["latitude"] = request.form.get("latitude", "").strip()
     form["longitude"] = request.form.get("longitude", "").strip()
@@ -160,7 +187,7 @@ def read_form():
 
 def form_from_restaurant(restaurant, me):
     form = {key: getattr(restaurant, key) for key in LIMITS}
-    form["is_public"] = restaurant.is_public
+    form["visibility"] = restaurant.visibility
     form["price_level"] = (
         "" if restaurant.price_level is None else str(restaurant.price_level)
     )
@@ -179,7 +206,7 @@ def form_from_restaurant(restaurant, me):
 def apply_form(restaurant, form, parsed):
     for key in LIMITS:
         setattr(restaurant, key, form[key])
-    restaurant.is_public = form["is_public"]
+    restaurant.visibility = form["visibility"]
     restaurant.price_level = parsed["price_level"]
     restaurant.latitude = parsed["latitude"]
     restaurant.longitude = parsed["longitude"]
@@ -214,12 +241,46 @@ def get_owned(restaurant_id):
     return restaurant
 
 
+def can_see(restaurant, me):
+    """Python twin of visible_to(): own, public, or friends-only from a friend."""
+    if restaurant.user_id == me or restaurant.is_public:
+        return True
+    return bool(restaurant.friends_only) and are_friends(me, restaurant.user_id)
+
+
 def get_visible(restaurant_id):
-    """Load a restaurant the current user may see: their own or a public one."""
+    """Load a restaurant the current user may see (see can_see)."""
     restaurant = db.get_or_404(Restaurant, restaurant_id)
-    if restaurant.user_id != session["user_id"] and not restaurant.is_public:
+    if not can_see(restaurant, session["user_id"]):
         abort(404)
     return restaurant
+
+
+def shared_with_friends():
+    """Restaurants an owner lets friends see: public or friends-only."""
+    return sa.or_(Restaurant.is_public.is_(True), Restaurant.friends_only.is_(True))
+
+
+def visible_to(me):
+    """WHERE clause for every restaurant `me` may see (SQL twin of can_see)."""
+    return sa.or_(
+        Restaurant.user_id == me,
+        Restaurant.is_public.is_(True),
+        sa.and_(
+            Restaurant.friends_only.is_(True),
+            Restaurant.user_id.in_(friend_ids_select(me)),
+        ),
+    )
+
+
+def chosen_friends(me, raw_ids):
+    """The friends among raw_ids (from the query string), in friends_of order.
+
+    Ids that are not a current friend of `me` are ignored, so a forged id
+    cannot reveal anyone else's friends-only restaurants.
+    """
+    wanted = set(raw_ids)
+    return [user for user in friends_of(me) if user.id in wanted]
 
 
 def rating_stats(restaurant_ids):
@@ -253,8 +314,12 @@ def saved_source_ids(me):
     )
 
 
-def scope_query(scope, me):
-    """The select statement for one of the list tabs."""
+def scope_query(scope, me, friend_ids=()):
+    """The select statement for one of the list tabs.
+
+    friend_ids is only used by the "friends" scope and must already be checked
+    with chosen_friends().
+    """
     if scope == "public":
         return db.select(Restaurant).where(Restaurant.is_public.is_(True))
     if scope == "favorites":
@@ -263,8 +328,18 @@ def scope_query(scope, me):
             .join(Favorite, Favorite.restaurant_id == Restaurant.id)
             .where(
                 Favorite.user_id == me,
-                # A favorite someone made private again simply disappears.
-                sa.or_(Restaurant.user_id == me, Restaurant.is_public.is_(True)),
+                # A favorite that is no longer visible simply disappears.
+                visible_to(me),
+            )
+        )
+    if scope == "friends":
+        return db.select(Restaurant).where(
+            sa.or_(
+                Restaurant.user_id == me,
+                sa.and_(
+                    Restaurant.user_id.in_(list(friend_ids)),
+                    shared_with_friends(),
+                ),
             )
         )
     return db.select(Restaurant).where(Restaurant.user_id == me)
@@ -279,17 +354,18 @@ def parse_pick_filters(distance, prices):
     return DISTANCE_CHOICES.get(distance), {PRICE_CHOICES[p] for p in prices}, None
 
 
-def draw(scope, me, max_m, levels, origin, last_ids, pick_count):
+def draw(scope, me, max_m, levels, origin, last_ids, pick_count, friend_ids=()):
     """Pick up to pick_count random restaurants, in random order.
 
     Returns (list of result dicts, candidate count). The list is empty when
     nothing matches, and shorter than pick_count when fewer restaurants match.
     Restaurants in last_ids (the previous draw) are avoided when possible.
+    friend_ids is passed on to scope_query for the "friends" scope.
 
     Missing data never rules a restaurant out: one without coordinates or
     without a price level stays a candidate, and the result says so.
     """
-    stmt = scope_query(scope, me)
+    stmt = scope_query(scope, me, friend_ids)
     if levels:
         stmt = stmt.where(
             sa.or_(
@@ -321,7 +397,9 @@ def back_to_list(restaurant_id=None):
     if restaurant_id is not None and request.form.get("return_to") == "detail":
         return redirect(url_for("restaurants.detail", restaurant_id=restaurant_id))
     scope = get_scope(request.form.get("scope"))
-    return redirect(url_for("restaurants.index", scope=scope))
+    # Keep the friends picked on the "friends" tab; index() re-checks them.
+    friends = request.form.getlist("friend", type=int) if scope == "friends" else []
+    return redirect(url_for("restaurants.index", scope=scope, friend=friends or None))
 
 
 # ------------------------------------------------------------------ pages
@@ -333,7 +411,10 @@ def index():
     me = session["user_id"]
     scope = get_scope(request.args.get("scope"))
     q = request.args.get("q", "").strip()
-    stmt = scope_query(scope, me)
+    friends = friends_of(me) if scope == "friends" else []
+    chosen = chosen_friends(me, request.args.getlist("friend", type=int))
+    chosen_ids = [user.id for user in chosen] if scope == "friends" else []
+    stmt = scope_query(scope, me, chosen_ids)
 
     if q:
         pattern = f"%{q}%"
@@ -357,6 +438,8 @@ def index():
         stats=rating_stats([r.id for r in items]),
         fav_ids=favorite_ids(me),
         saved_ids=saved_source_ids(me),
+        friends=friends,
+        chosen_ids=chosen_ids,
     )
 
 
@@ -371,6 +454,10 @@ def pick():
     drawn = request.args.get("draw") == "1"
     count_raw = request.args.get("count", "")
     pick_count = COUNT_CHOICES.get(count_raw, 1)
+    friends = friends_of(me)
+    chosen_ids = [
+        user.id for user in chosen_friends(me, request.args.getlist("friend", type=int))
+    ]
     results, count, error = [], 0, None
 
     if drawn:
@@ -387,7 +474,7 @@ def pick():
         if error is None:
             last_ids = request.args.getlist("last", type=int)
             results, count = draw(
-                scope, me, max_m, levels, origin, last_ids, pick_count
+                scope, me, max_m, levels, origin, last_ids, pick_count, chosen_ids
             )
 
     return render_template(
@@ -404,6 +491,9 @@ def pick():
         stats=rating_stats([item["restaurant"].id for item in results]),
         scope_labels=SCOPE_LABELS,
         distance_options=DISTANCE_OPTIONS,
+        me=me,
+        friends=friends,
+        chosen_ids=chosen_ids,
     )
 
 
@@ -473,10 +563,20 @@ def edit(restaurant_id):
 @bp.post("/<int:restaurant_id>/share")
 @login_required
 def toggle_share(restaurant_id):
+    """Set who can see a restaurant.
+
+    The buttons send visibility=private/friends/public. Without it the old
+    behaviour stays: a public restaurant becomes private, anything else public.
+    """
     restaurant = get_owned(restaurant_id)
-    restaurant.is_public = not restaurant.is_public
+    value = request.form.get("visibility", "")
+    if not value:
+        value = "private" if restaurant.is_public else "public"
+    if value not in VISIBILITY_LABELS:
+        abort(400)
+    restaurant.visibility = value
     db.session.commit()
-    flash("已公開到公用資料庫" if restaurant.is_public else "已取消公開", "success")
+    flash(SHARE_MESSAGES[value], "success")
     return back_to_list(restaurant.id)
 
 

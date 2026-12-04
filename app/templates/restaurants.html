@@ -1,18 +1,38 @@
 {% extends "base.html" %}
 {% from "_macros.html" import summary, actions %}
-{% block title %}{{ {'mine': '我的餐廳', 'public': '公用餐廳', 'favorites': '我的收藏'}[scope] }}{% endblock %}
+{% block title %}{{ {'mine': '我的餐廳', 'public': '公用餐廳', 'favorites': '我的收藏', 'friends': '和好友一起'}[scope] }}{% endblock %}
 {% block content %}
 <div class="page">
   <form class="search" method="get" action="{{ url_for('restaurants.index') }}">
     <input type="hidden" name="scope" value="{{ scope }}">
     <input name="q" value="{{ q }}" placeholder="搜尋名稱、分類、餐點或地址">
     <button>搜尋</button>
+    {% if scope == 'friends' %}
+    <fieldset class="friend-picker">
+      <legend>和哪些好友一起看（勾選後按「搜尋」）</legend>
+      {% for f in friends %}
+      <label class="check">
+        <input type="checkbox" name="friend" value="{{ f.id }}" {% if f.id in chosen_ids %}checked{% endif %}>
+        {{ f.display_name }}
+      </label>
+      {% else %}
+      <p class="meta">你還沒有好友（互相追蹤才算好友），先到「👥 好友」找人吧</p>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
   </form>
+
+  {% if scope == 'friends' %}
+  <p class="meta">
+    {% if chosen_ids %}顯示你的全部餐廳，加上勾選好友公開或好友可見的餐廳
+    {% else %}還沒有勾選好友，目前只顯示你自己的餐廳{% endif %}
+  </p>
+  {% endif %}
 
   {% for r in restaurants %}
   <article class="item">
-    {{ summary(r, me, stats.get(r.id)) }}
-    {{ actions(r, me, scope, fav_ids, saved_ids) }}
+    {{ summary(r, me, stats.get(r.id), '我的餐廳' if scope == 'friends' and r.user_id == me else '') }}
+    {{ actions(r, me, scope, fav_ids, saved_ids, '', chosen_ids) }}
   </article>
   {% else %}
   <p class="empty">

@@ -69,10 +69,16 @@
   <label>備註
     <input name="note" maxlength="200" value="{{ form.note }}">
   </label>
-  <label class="check">
-    <input type="checkbox" name="is_public" {% if form.is_public %}checked{% endif %}>
-    公開到公用資料庫
-  </label>
+  <fieldset>
+    <legend>誰看得到</legend>
+    {% set hints = {'private': '只有我', 'friends': '我的好友（互相追蹤的人）', 'public': '所有人，會出現在公用資料庫'} %}
+    {% for value, label in VISIBILITY_LABELS.items() %}
+    <label class="check">
+      <input type="radio" name="visibility" value="{{ value }}" {% if form.visibility == value %}checked{% endif %}>
+      {{ label }}（{{ hints[value] }}）
+    </label>
+    {% endfor %}
+  </fieldset>
   <button>{{ submit_label }}</button>
   <p><a href="{{ url_for('restaurants.index') }}">返回清單</a></p>
 </form>

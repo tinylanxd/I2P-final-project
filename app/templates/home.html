@@ -13,7 +13,7 @@
   {# No action buttons here: they redirect back, and reloading this page draws a new set. #}
   {% for r in restaurants %}
   <article class="item">
-    {{ summary(r, me, stats.get(r.id), '我的餐廳' if r.user_id == me else '公用餐廳') }}
+    {{ summary(r, me, stats.get(r.id), '我的餐廳' if r.user_id == me else ('公用餐廳' if r.is_public else '好友的餐廳')) }}
   </article>
   {% else %}
   <p class="empty">還沒有可以推薦的餐廳。按上方「＋ 新增餐廳」，或到「公用餐廳」看看</p>
