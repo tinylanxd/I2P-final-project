@@ -16,7 +16,15 @@ from flask import (
 
 from .auth import login_required
 from .location import get_user_location
-from .models import PRICE_LEVELS, Favorite, MenuItem, Restaurant, Review, db
+from .models import (
+    PRICE_LEVELS,
+    Dislike,
+    Favorite,
+    MenuItem,
+    Restaurant,
+    Review,
+    db,
+)
 from .picker import DISTANCE_OPTIONS, choose, format_distance, within_distance
 
 bp = Blueprint("restaurants", __name__, url_prefix="/restaurants")
@@ -235,6 +243,15 @@ def favorite_ids(me):
     )
 
 
+def disliked_ids(me):
+    """Restaurants the user swiped away on the home page."""
+    return set(
+        db.session.scalars(
+            db.select(Dislike.restaurant_id).where(Dislike.user_id == me)
+        )
+    )
+
+
 def saved_source_ids(me):
     """Public restaurants the user already saved a private copy of."""
     return set(
@@ -244,6 +261,37 @@ def saved_source_ids(me):
             )
         )
     )
+
+
+def save_private_copy(source, me):
+    """Add a private copy of a public restaurant to the user's own list.
+
+    Returns the new row, or None if the user already saved a copy.
+    The caller commits.
+    """
+    already_saved = db.session.scalar(
+        db.select(Restaurant.id).filter_by(user_id=me, source_id=source.id)
+    )
+    if already_saved:
+        return None
+    copy = Restaurant(
+        user_id=me,
+        name=source.name,
+        address=source.address,
+        category=source.category,
+        note=source.note,
+        is_public=False,
+        price_level=source.price_level,
+        latitude=source.latitude,
+        longitude=source.longitude,
+        source_id=source.id,
+        # Reviews and favorites are personal and are not copied.
+        menu_items=[
+            MenuItem(name=item.name, price=item.price) for item in source.menu_items
+        ],
+    )
+    db.session.add(copy)
+    return copy
 
 
 def scope_query(scope, me):
@@ -471,34 +519,42 @@ def save_copy(restaurant_id):
     if not source.is_public or source.user_id == me:
         abort(404)
 
-    already_saved = db.session.scalar(
-        db.select(Restaurant.id).filter_by(user_id=me, source_id=source.id)
-    )
-    if already_saved:
+    if save_private_copy(source, me) is None:
         flash("這間餐廳已在你的清單中", "error")
     else:
-        db.session.add(
-            Restaurant(
-                user_id=me,
-                name=source.name,
-                address=source.address,
-                category=source.category,
-                note=source.note,
-                is_public=False,
-                price_level=source.price_level,
-                latitude=source.latitude,
-                longitude=source.longitude,
-                source_id=source.id,
-                # Reviews and favorites are personal and are not copied.
-                menu_items=[
-                    MenuItem(name=item.name, price=item.price)
-                    for item in source.menu_items
-                ],
-            )
-        )
         db.session.commit()
         flash("已存入我的清單", "success")
     return back_to_list(source.id)
+
+
+@bp.post("/<int:restaurant_id>/swipe")
+@login_required
+def swipe(restaurant_id):
+    """Home page swipe, sent by static/swipe.js. Answers with JSON.
+
+    like:    save a copy of someone else's public restaurant to my list
+             (my own restaurants stay as they are).
+    dislike: remember it, so the home page does not recommend it again.
+    """
+    me = session["user_id"]
+    restaurant = get_visible(restaurant_id)
+    data = request.get_json(silent=True)
+    direction = data.get("direction") if isinstance(data, dict) else None
+    if direction not in ("like", "dislike"):
+        return {"ok": False, "error": "invalid direction"}, 400
+
+    saved = False
+    if direction == "like":
+        if restaurant.user_id != me:
+            saved = save_private_copy(restaurant, me) is not None
+    elif restaurant.id not in disliked_ids(me):
+        db.session.add(Dislike(user_id=me, restaurant_id=restaurant.id))
+    try:
+        db.session.commit()
+    except sa.exc.IntegrityError:
+        # Two swipes arrived at once; the dislike is already recorded.
+        db.session.rollback()
+    return {"ok": True, "saved": saved}
 
 
 @bp.post("/<int:restaurant_id>/delete")

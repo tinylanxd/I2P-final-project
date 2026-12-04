@@ -10,13 +10,30 @@
     {% endif %}
   </div>
 
-  {# No action buttons here: they redirect back, and reloading this page draws a new set. #}
-  {% for r in restaurants %}
-  <article class="item">
-    {{ summary(r, me, stats.get(r.id), '我的餐廳' if r.user_id == me else '公用餐廳') }}
-  </article>
+  {% if restaurants %}
+  {# Without JavaScript this is a plain list of cards. static/swipe.js shows one card at a time. #}
+  <section class="swipe-deck" id="swipe-deck" aria-label="推薦餐廳">
+    <p class="meta">右滑（或按 ♥）加入我的餐廳，左滑（或按 ✕）之後不再推薦。<span id="swipe-left"></span></p>
+    {% for r in restaurants %}
+    {# The article keeps the plain class "item" that tests/test_home.py looks for; the wrapper carries the swipe. #}
+    <div class="swipe-card" data-swipe-url="{{ url_for('restaurants.swipe', restaurant_id=r.id) }}">
+      <span class="swipe-hint like" aria-hidden="true">♥ 喜歡</span>
+      <span class="swipe-hint dislike" aria-hidden="true">✕ 不喜歡</span>
+      <article class="item">
+        {{ summary(r, me, stats.get(r.id), '我的餐廳' if r.user_id == me else '公用餐廳') }}
+      </article>
+    </div>
+    {% endfor %}
+    <div class="swipe-buttons" id="swipe-buttons" hidden>
+      <button type="button" class="secondary" id="swipe-dislike">✕ 不喜歡</button>
+      <button type="button" id="swipe-like">♥ 喜歡</button>
+    </div>
+    <p class="meta swipe-status" id="swipe-status" role="status" aria-live="polite"></p>
+    <p class="empty" id="swipe-done" hidden>這一批看完了，按上方「換一批」看更多餐廳</p>
+  </section>
+  <script src="{{ url_for('static', filename='swipe.js') }}" defer></script>
   {% else %}
   <p class="empty">還沒有可以推薦的餐廳。按上方「＋ 新增餐廳」，或到「公用餐廳」看看</p>
-  {% endfor %}
+  {% endif %}
 </div>
 {% endblock %}
