@@ -4,7 +4,6 @@
 {% block content %}
 <div class="page">
   <div class="toolbar">
-    <a href="{{ url_for('main.home') }}">← 主頁</a>
     <span class="toolbar-actions">
       <a href="{{ url_for('social.followers', user_id=g.user.id) }}">粉絲</a>
       <a href="{{ url_for('social.following', user_id=g.user.id) }}">追蹤中</a>

@@ -45,15 +45,6 @@ def within_distance(restaurants, origin, max_m):
     return candidates
 
 
-def choose(candidates, last_id=None):
-    """Pick one (restaurant, distance) pair at random, avoiding the previous
-    pick when there is anything else to choose. None for an empty list."""
-    if len(candidates) > 1:
-        others = [c for c in candidates if c[0].id != last_id]
-        candidates = others or candidates
-    return random.choice(candidates) if candidates else None
-
-
 def choose_many(candidates, count, avoid_ids=()):
     """Pick up to `count` different (restaurant, distance) pairs, in random order.
 

@@ -4,7 +4,6 @@ from types import SimpleNamespace
 from app import create_app
 from app.models import Restaurant, db
 from app.picker import (
-    choose,
     choose_many,
     distance_m,
     format_distance,
@@ -42,16 +41,6 @@ class PickerTestCase(unittest.TestCase):
         self.assertEqual([r.id for r, _ in result], [1, 3])
         self.assertAlmostEqual(result[0][1], 300, delta=1)
         self.assertIsNone(result[1][1])
-
-    def test_choose(self):
-        a, b = SimpleNamespace(id=1), SimpleNamespace(id=2)
-        self.assertIsNone(choose([]))
-        self.assertIsNone(choose([], last_id=1))
-        # The previous pick is skipped when there is something else.
-        for _ in range(10):
-            self.assertIs(choose([(a, None), (b, None)], last_id=1)[0], b)
-        # ...but a single candidate is still returned.
-        self.assertIs(choose([(a, None)], last_id=1)[0], a)
 
     def test_choose_many_returns_different_restaurants(self):
         pairs = [(SimpleNamespace(id=i), None) for i in range(1, 6)]
