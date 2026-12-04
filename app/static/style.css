@@ -418,3 +418,72 @@ form.inline {
 .nav-user form {
   margin: 0;
 }
+
+/* ---- home page swipe deck (static/swipe.js) ---- */
+.swipe-deck {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.swipe-card {
+  position: relative;
+  /* Let the page scroll up and down; sideways drags belong to the script. */
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.swipe-card[hidden] {
+  display: none;
+}
+
+.swipe-card.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+.swipe-hint {
+  position: absolute;
+  top: 12px;
+  padding: 4px 12px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  background: #fff;
+  font-weight: bold;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swipe-hint.like {
+  right: 12px;
+  color: #166534;
+}
+
+.swipe-hint.dislike {
+  left: 12px;
+  color: #991b1b;
+}
+
+.swipe-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.swipe-buttons[hidden],
+.swipe-deck .empty[hidden] {
+  display: none;
+}
+
+.swipe-status {
+  min-height: 1.4em;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-card {
+    transition: none;
+  }
+}
