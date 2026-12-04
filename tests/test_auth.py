@@ -39,7 +39,7 @@ class AuthTestCase(unittest.TestCase):
     def test_register_does_not_log_in(self):
         self.post("/register")
 
-        self.assertEqual(self.client.get("/home").status_code, 302)
+        self.assertEqual(self.client.get("/restaurants/").status_code, 302)
 
     def test_duplicate_username_is_rejected(self):
         self.post("/register")
@@ -126,7 +126,7 @@ class AuthTestCase(unittest.TestCase):
         response = self.client.post("/logout", follow_redirects=True)
 
         self.assertEqual(response.request.path, "/login")
-        self.assertEqual(self.client.get("/home").status_code, 302)
+        self.assertEqual(self.client.get("/restaurants/").status_code, 302)
 
     def test_index_redirects_by_login_state(self):
         self.assertEqual(

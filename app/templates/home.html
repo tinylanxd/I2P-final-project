@@ -1,19 +1,22 @@
 {% extends "base.html" %}
-{% block title %}主頁{% endblock %}
+{% from "_macros.html" import summary %}
+{% block title %}首頁{% endblock %}
 {% block content %}
-<nav class="top">
-  <a href="{{ url_for('users.profile', user_id=g.user.id) }}">我的個人頁</a>
-  <form method="post" action="{{ url_for('auth.logout') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button>登出</button>
-  </form>
-</nav>
-<p class="actions">
-  <a class="button" href="{{ url_for('restaurants.index', scope='mine') }}">我的餐廳</a>
-  <a class="button secondary" href="{{ url_for('restaurants.index', scope='public') }}">公用餐廳</a>
-  <a class="button secondary" href="{{ url_for('restaurants.index', scope='favorites') }}">♥ 我的收藏</a>
-  <a class="button secondary" href="{{ url_for('restaurants.new') }}">＋ 新增餐廳</a>
-  <a class="button secondary" href="{{ url_for('restaurants.pick') }}">🎲 隨機抽一間</a>
-  <a class="button secondary" href="{{ url_for('social.friends') }}">👥 好友</a>
-</p>
+<div class="page">
+  <div class="home-head">
+    <h1>今天吃什麼？</h1>
+    {% if restaurants %}
+    <a class="button secondary" href="{{ url_for('main.home') }}">🔄 換一批</a>
+    {% endif %}
+  </div>
+
+  {# No action buttons here: they redirect back, and reloading this page draws a new set. #}
+  {% for r in restaurants %}
+  <article class="item">
+    {{ summary(r, me, stats.get(r.id), '我的餐廳' if r.user_id == me else '公用餐廳') }}
+  </article>
+  {% else %}
+  <p class="empty">還沒有可以推薦的餐廳。按上方「＋ 新增餐廳」，或到「公用餐廳」看看</p>
+  {% endfor %}
+</div>
 {% endblock %}

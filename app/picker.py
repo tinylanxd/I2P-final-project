@@ -1,4 +1,4 @@
-"""Distance and drawing helpers for the random pick page (no Flask here)."""
+"""Distance and drawing helpers for the random pick and home pages (no Flask here)."""
 
 import math
 import random
@@ -71,3 +71,15 @@ def choose_many(candidates, count, avoid_ids=()):
     # Shuffle again so that repeats are not always listed last.
     random.shuffle(chosen)
     return chosen
+
+
+def weighted_sample(items, weight, k):
+    """Up to k distinct items, picked one at a time. Each pick chooses among
+    the items not picked yet, in proportion to weight(item)."""
+    pool = list(items)
+    picked = []
+    while pool and len(picked) < k:
+        chosen = random.choices(pool, weights=[weight(item) for item in pool])[0]
+        pool.remove(chosen)
+        picked.append(chosen)
+    return picked
