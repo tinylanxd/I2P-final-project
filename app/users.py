@@ -17,7 +17,8 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 
 from .auth import login_required, validate_password, validate_username
-from .models import User, db
+from .models import Restaurant, User, db
+from .restaurants import rating_stats, visible_to
 
 bp = Blueprint("users", __name__)
 
@@ -57,10 +58,29 @@ def render_settings(**form):
     return render_template("settings.html", form=values)
 
 
+def profile_restaurants(owner_id, viewer):
+    """owner_id's restaurants that `viewer` (a User, or None when logged out) may see."""
+    stmt = db.select(Restaurant).where(Restaurant.user_id == owner_id)
+    if viewer is None:
+        # Logged out: public only. Spelled out rather than visible_to(None),
+        # so a missing user can never match the owner or friend rules.
+        stmt = stmt.where(Restaurant.is_public.is_(True))
+    else:
+        stmt = stmt.where(visible_to(viewer.id))
+    return db.session.scalars(stmt.order_by(Restaurant.id.desc())).all()
+
+
 @bp.route("/users/<int:user_id>")
 def profile(user_id):
     user = db.get_or_404(User, user_id)
-    return render_template("profile.html", user=user)
+    restaurants = profile_restaurants(user.id, g.user)
+    return render_template(
+        "profile.html",
+        user=user,
+        restaurants=restaurants,
+        stats=rating_stats([r.id for r in restaurants]),
+        me=g.user.id if g.user else None,
+    )
 
 
 @bp.route("/users/<int:user_id>/avatar")

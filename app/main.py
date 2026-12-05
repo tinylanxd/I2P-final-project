@@ -25,7 +25,9 @@ def recommend(me):
     mine = db.session.scalars(
         db.select(Restaurant).where(Restaurant.user_id == me)
     ).all()
-    public = db.session.scalars(
+    # Other people's restaurants the user may see: public ones, plus
+    # friends-only ones from friends.
+    others = db.session.scalars(
         db.select(Restaurant).where(
             visible_to(me),
             # The user's own restaurants are already in `mine`,
@@ -34,16 +36,16 @@ def recommend(me):
             Restaurant.id.not_in(saved_source_ids(me)),
         )
     ).all()
-    stats = rating_stats([r.id for r in mine + public])
+    stats = rating_stats([r.id for r in mine + others])
 
     def weight(restaurant):
         average = stats[restaurant.id][0] if restaurant.id in stats else UNRATED_STARS
         # Squared, so a 5-star restaurant is clearly more likely than a 3-star one.
         return average**2
 
-    mine_count = min(len(mine), max(HOME_PICKS // 2, HOME_PICKS - len(public)))
+    mine_count = min(len(mine), max(HOME_PICKS // 2, HOME_PICKS - len(others)))
     picks = weighted_sample(mine, weight, mine_count)
-    picks += weighted_sample(public, weight, HOME_PICKS - len(picks))
+    picks += weighted_sample(others, weight, HOME_PICKS - len(picks))
     random.shuffle(picks)
     return picks, stats
 

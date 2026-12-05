@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "_social.html" import follow_button %}
+{% from "_social.html" import friend_buttons %}
+{% from "_macros.html" import summary %}
 {% block title %}{{ user.display_name }}{% endblock %}
 {% block content %}
 {% if not g.user %}
@@ -16,19 +17,30 @@
   <h1>{{ user.display_name }}</h1>
   {% if user.nickname %}<p class="muted">用戶名：{{ user.username }}</p>{% endif %}
   {% if user.bio %}<p class="bio">{{ user.bio }}</p>{% endif %}
-  <p class="follow-stats">
-    <a href="{{ url_for('social.followers', user_id=user.id) }}"><strong>{{ follower_count(user.id) }}</strong> 粉絲</a>
-    <a href="{{ url_for('social.following', user_id=user.id) }}"><strong>{{ following_count(user.id) }}</strong> 追蹤中</a>
-  </p>
+  <p class="friend-stats"><strong>{{ friend_count(user.id) }}</strong> 位好友</p>
   {% if g.user and g.user.id != user.id %}
-    {% set i_follow = is_following(g.user.id, user.id) %}
-    {% set follows_me = is_following(user.id, g.user.id) %}
-    {% if i_follow and follows_me %}<span class="badge">好友</span>
-    {% elif follows_me %}<span class="tag">追蹤了你</span>{% endif %}
-    {{ follow_button(user, i_follow) }}
+    {{ friend_buttons(user, friend_relation(g.user.id, user.id)) }}
   {% endif %}
   {% if g.user and g.user.id == user.id %}
     <a href="{{ url_for('users.settings') }}">編輯個人資料</a>
   {% endif %}
+</section>
+
+<section class="page profile-restaurants">
+  <h2>{{ '我的餐廳' if me == user.id else user.display_name ~ ' 的餐廳' }}</h2>
+  {% if me == user.id %}
+  <p class="meta">別人看你的個人頁時，只看得到公開的餐廳；好友還看得到好友可見的餐廳。</p>
+  {% endif %}
+  {% for r in restaurants %}
+  <article class="item">
+    {# The owner sees every visibility; summary() already badges public and friends-only. #}
+    {{ summary(r, me, stats.get(r.id), '私人' if me == user.id and r.visibility == 'private' else '') }}
+  </article>
+  {% else %}
+  <p class="empty">
+    {% if me == user.id %}你還沒有新增餐廳
+    {% else %}目前沒有你看得到的餐廳{% endif %}
+  </p>
+  {% endfor %}
 </section>
 {% endblock %}

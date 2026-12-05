@@ -1,103 +1,154 @@
-"""Following other users. Two people who follow each other are friends."""
+"""Friends. A sends B a friend request; once B accepts, the two are friends.
+
+Friendship is symmetric and only an accepted request counts: a pending
+request gives the sender no access to anything.
+"""
 
 import sqlalchemy as sa
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import aliased
 
 from .auth import login_required
-from .models import Follow, User, db
+from .models import FriendRequest, Friendship, User, db
 
 bp = Blueprint("social", __name__)
 
 MAX_SEARCH_RESULTS = 20
 
+# How the viewer relates to another user; decides which buttons to show.
+FRIEND = "friend"
+SENT = "sent"  # the viewer sent a request that is still pending
+RECEIVED = "received"  # the other user sent the viewer a pending request
+NONE = "none"
+
 
 # ---------------------------------------------------------------- queries
 
 
-def is_following(follower_id, followed_id):
-    return (
-        db.session.scalar(
-            db.select(Follow.id).filter_by(
-                follower_id=follower_id, followed_id=followed_id
-            )
-        )
-        is not None
-    )
-
-
-def follower_count(user_id):
+def friendship_row(user_id, other_id):
+    low, high = Friendship.pair(user_id, other_id)
     return db.session.scalar(
-        db.select(sa.func.count()).where(Follow.followed_id == user_id)
-    )
-
-
-def following_count(user_id):
-    return db.session.scalar(
-        db.select(sa.func.count()).where(Follow.follower_id == user_id)
-    )
-
-
-def followers_of(user_id):
-    return db.session.scalars(
-        db.select(User)
-        .join(Follow, Follow.follower_id == User.id)
-        .where(Follow.followed_id == user_id)
-        .order_by(Follow.id.desc())
-    ).all()
-
-
-def followed_by(user_id):
-    return db.session.scalars(
-        db.select(User)
-        .join(Follow, Follow.followed_id == User.id)
-        .where(Follow.follower_id == user_id)
-        .order_by(Follow.id.desc())
-    ).all()
-
-
-def friends_of(user_id):
-    """Users that user_id follows and who follow user_id back."""
-    back = aliased(Follow)
-    return db.session.scalars(
-        db.select(User)
-        .join(Follow, Follow.followed_id == User.id)
-        .join(
-            back,
-            sa.and_(back.follower_id == User.id, back.followed_id == user_id),
-        )
-        .where(Follow.follower_id == user_id)
-        .order_by(User.id)
-    ).all()
-
-
-def friend_ids_select(user_id):
-    """A SELECT of the ids of user_id's friends, for use inside other queries."""
-    back = aliased(Follow)
-    return (
-        db.select(Follow.followed_id)
-        .join(
-            back,
-            sa.and_(
-                back.follower_id == Follow.followed_id,
-                back.followed_id == Follow.follower_id,
-            ),
-        )
-        .where(Follow.follower_id == user_id)
+        db.select(Friendship).filter_by(user_low_id=low, user_high_id=high)
     )
 
 
 def are_friends(user_id, other_id):
-    return is_following(user_id, other_id) and is_following(other_id, user_id)
+    if user_id is None or other_id is None or user_id == other_id:
+        return False
+    return friendship_row(user_id, other_id) is not None
 
 
-def following_ids(user_id):
-    return set(
-        db.session.scalars(
-            db.select(Follow.followed_id).where(Follow.follower_id == user_id)
+def friend_ids_select(user_id):
+    """A SELECT of the ids of user_id's friends, for use inside other queries."""
+    # Each pair is stored once, so the friend is whichever side is not user_id.
+    return db.select(
+        sa.case(
+            (Friendship.user_low_id == user_id, Friendship.user_high_id),
+            else_=Friendship.user_low_id,
+        )
+    ).where(
+        sa.or_(Friendship.user_low_id == user_id, Friendship.user_high_id == user_id)
+    )
+
+
+def friend_id_set(user_id):
+    """The ids of user_id's friends, for checking many users at once."""
+    return set(db.session.scalars(friend_ids_select(user_id)))
+
+
+def friends_of(user_id):
+    return db.session.scalars(
+        db.select(User).where(User.id.in_(friend_ids_select(user_id))).order_by(User.id)
+    ).all()
+
+
+def friend_count(user_id):
+    return db.session.scalar(
+        db.select(sa.func.count()).where(
+            sa.or_(
+                Friendship.user_low_id == user_id, Friendship.user_high_id == user_id
+            )
         )
     )
+
+
+def pending_request(sender_id, receiver_id):
+    return db.session.scalar(
+        db.select(FriendRequest).filter_by(sender_id=sender_id, receiver_id=receiver_id)
+    )
+
+
+def received_request_count(user_id):
+    """Pending requests waiting for user_id; shown on every page's button bar."""
+    return db.session.scalar(
+        db.select(sa.func.count()).where(FriendRequest.receiver_id == user_id)
+    )
+
+
+def requests_received_by(user_id):
+    """Users who sent user_id a pending request, newest first."""
+    return db.session.scalars(
+        db.select(User)
+        .join(FriendRequest, FriendRequest.sender_id == User.id)
+        .where(FriendRequest.receiver_id == user_id)
+        .order_by(FriendRequest.id.desc())
+    ).all()
+
+
+def requests_sent_by(user_id):
+    """Users user_id sent a pending request to, newest first."""
+    return db.session.scalars(
+        db.select(User)
+        .join(FriendRequest, FriendRequest.receiver_id == User.id)
+        .where(FriendRequest.sender_id == user_id)
+        .order_by(FriendRequest.id.desc())
+    ).all()
+
+
+def sent_ids(user_id):
+    return set(
+        db.session.scalars(
+            db.select(FriendRequest.receiver_id).where(FriendRequest.sender_id == user_id)
+        )
+    )
+
+
+def received_ids(user_id):
+    return set(
+        db.session.scalars(
+            db.select(FriendRequest.sender_id).where(FriendRequest.receiver_id == user_id)
+        )
+    )
+
+
+def relation(user_id, other_id):
+    """FRIEND, SENT, RECEIVED or NONE, as seen by user_id."""
+    if are_friends(user_id, other_id):
+        return FRIEND
+    # Checked before SENT: if both sides somehow have a request, accepting fixes it.
+    if pending_request(other_id, user_id) is not None:
+        return RECEIVED
+    if pending_request(user_id, other_id) is not None:
+        return SENT
+    return NONE
+
+
+class Relations:
+    """relation() for many users with three queries in total, for user lists."""
+
+    def __init__(self, user_id):
+        self.friends = friend_id_set(user_id)
+        self.received = received_ids(user_id)
+        self.sent = sent_ids(user_id)
+
+    def __call__(self, other_id):
+        if other_id in self.friends:
+            return FRIEND
+        if other_id in self.received:
+            return RECEIVED
+        if other_id in self.sent:
+            return SENT
+        return NONE
 
 
 def search_users(q, exclude_id):
@@ -118,6 +169,43 @@ def search_users(q, exclude_id):
     ).all()
 
 
+# ---------------------------------------------------------------- changes
+
+
+def delete_requests_between(user_id, other_id):
+    db.session.execute(
+        sa.delete(FriendRequest).where(
+            sa.or_(
+                sa.and_(
+                    FriendRequest.sender_id == user_id,
+                    FriendRequest.receiver_id == other_id,
+                ),
+                sa.and_(
+                    FriendRequest.sender_id == other_id,
+                    FriendRequest.receiver_id == user_id,
+                ),
+            )
+        )
+    )
+
+
+def make_friends(user_id, other_id):
+    """Make the two users friends and clear their requests. Commits.
+
+    Safe to call when they already are friends (a double click, say).
+    """
+    delete_requests_between(user_id, other_id)
+    if friendship_row(user_id, other_id) is None:
+        db.session.add(Friendship.of(user_id, other_id))
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # Another request made them friends first; that row is all we need.
+        db.session.rollback()
+        delete_requests_between(user_id, other_id)
+        db.session.commit()
+
+
 def back_to(user_id):
     """Return to the page the button was on, or to the user's profile."""
     target = request.form.get("next", "")
@@ -127,76 +215,120 @@ def back_to(user_id):
     return redirect(url_for("users.profile", user_id=user_id))
 
 
+def other_user(user_id):
+    """The user a button acts on: 404 if missing, or if it is the viewer."""
+    user = db.get_or_404(User, user_id)
+    if user.id == g.user.id:
+        abort(404)
+    return user
+
+
 @bp.app_context_processor
 def social_helpers():
-    # Lets profile.html show counts and the follow button without each view passing them.
+    # Lets the templates ask about friends without each view passing it.
     return {
-        "is_following": is_following,
-        "follower_count": follower_count,
-        "following_count": following_count,
+        "friend_relation": relation,
+        "friend_count": friend_count,
+        "received_request_count": received_request_count,
     }
 
 
 # ---------------------------------------------------------------- views
 
 
-@bp.post("/users/<int:user_id>/follow")
+@bp.post("/users/<int:user_id>/friend-request")
 @login_required
-def follow(user_id):
+def send_request(user_id):
     user = db.get_or_404(User, user_id)
     if user.id == g.user.id:
-        flash("不能追蹤自己", "error")
+        flash("不能加自己為好友", "error")
         return back_to(user.id)
 
-    if not is_following(g.user.id, user.id):
-        db.session.add(Follow(follower_id=g.user.id, followed_id=user.id))
+    current = relation(g.user.id, user.id)
+    if current == FRIEND:
+        flash(f"你和 {user.display_name} 已經是好友", "success")
+    elif current == RECEIVED:
+        # They already asked us, so this counts as accepting.
+        make_friends(g.user.id, user.id)
+        flash(f"你和 {user.display_name} 已成為好友", "success")
+    elif current == SENT:
+        flash(f"已經送出好友邀請給 {user.display_name}，等待對方同意", "success")
+    else:
+        db.session.add(FriendRequest(sender_id=g.user.id, receiver_id=user.id))
         try:
             db.session.commit()
         except IntegrityError:
-            # A double click raced us; the follow already exists.
+            # A double click raced us; the request already exists.
             db.session.rollback()
-
-    if is_following(user.id, g.user.id):
-        flash(f"你和 {user.display_name} 已成為好友", "success")
-    else:
-        flash(f"已追蹤 {user.display_name}", "success")
+        flash(f"已送出好友邀請給 {user.display_name}", "success")
     return back_to(user.id)
 
 
-@bp.post("/users/<int:user_id>/unfollow")
+@bp.post("/users/<int:user_id>/friend-request/accept")
 @login_required
-def unfollow(user_id):
-    user = db.get_or_404(User, user_id)
-    db.session.execute(
-        sa.delete(Follow).where(
-            Follow.follower_id == g.user.id, Follow.followed_id == user.id
+def accept_request(user_id):
+    user = other_user(user_id)
+    # Only a request sent *to* the viewer can be accepted.
+    if pending_request(user.id, g.user.id) is not None:
+        make_friends(g.user.id, user.id)
+        flash(f"你和 {user.display_name} 已成為好友", "success")
+    elif are_friends(g.user.id, user.id):
+        flash(f"你和 {user.display_name} 已經是好友", "success")
+    else:
+        flash("找不到這個好友邀請，對方可能已經取消了", "error")
+    return back_to(user.id)
+
+
+@bp.post("/users/<int:user_id>/friend-request/decline")
+@login_required
+def decline_request(user_id):
+    user = other_user(user_id)
+    result = db.session.execute(
+        sa.delete(FriendRequest).where(
+            FriendRequest.sender_id == user.id, FriendRequest.receiver_id == g.user.id
         )
     )
     db.session.commit()
-    flash(f"已取消追蹤 {user.display_name}", "success")
+    if result.rowcount:
+        flash(f"已拒絕 {user.display_name} 的好友邀請", "success")
+    else:
+        flash("找不到這個好友邀請", "error")
     return back_to(user.id)
 
 
-@bp.get("/users/<int:user_id>/followers")
-def followers(user_id):
-    user = db.get_or_404(User, user_id)
-    return render_user_list(user, "followers", followers_of(user.id))
-
-
-@bp.get("/users/<int:user_id>/following")
-def following(user_id):
-    user = db.get_or_404(User, user_id)
-    return render_user_list(user, "following", followed_by(user.id))
-
-
-def render_user_list(user, kind, users):
-    return render_template(
-        "user_list.html",
-        user=user,
-        kind=kind,
-        users=users,
-        my_following=following_ids(g.user.id) if g.user else set(),
+@bp.post("/users/<int:user_id>/friend-request/cancel")
+@login_required
+def cancel_request(user_id):
+    user = other_user(user_id)
+    result = db.session.execute(
+        sa.delete(FriendRequest).where(
+            FriendRequest.sender_id == g.user.id, FriendRequest.receiver_id == user.id
+        )
     )
+    db.session.commit()
+    if result.rowcount:
+        flash(f"已取消送給 {user.display_name} 的好友邀請", "success")
+    else:
+        flash("找不到這個好友邀請", "error")
+    return back_to(user.id)
+
+
+@bp.post("/users/<int:user_id>/unfriend")
+@login_required
+def unfriend(user_id):
+    user = other_user(user_id)
+    low, high = Friendship.pair(g.user.id, user.id)
+    result = db.session.execute(
+        sa.delete(Friendship).where(
+            Friendship.user_low_id == low, Friendship.user_high_id == high
+        )
+    )
+    db.session.commit()
+    if result.rowcount:
+        flash(f"已刪除好友 {user.display_name}", "success")
+    else:
+        flash(f"你和 {user.display_name} 不是好友", "error")
+    return back_to(user.id)
 
 
 @bp.get("/friends")
@@ -208,6 +340,8 @@ def friends():
         "friends.html",
         q=q,
         friends=friends_of(g.user.id),
+        received=requests_received_by(g.user.id),
+        sent=requests_sent_by(g.user.id),
         results=search_users(q, g.user.id) if q else [],
-        my_following=following_ids(g.user.id),
+        relation_of=Relations(g.user.id),
     )

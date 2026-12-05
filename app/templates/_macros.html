@@ -113,3 +113,24 @@
   {% endif %}
 </div>
 {%- endmacro %}
+
+
+{# The friend checkboxes on the list and pick pages. The 全選／全不選 buttons
+   need friend_picker.js, so they start hidden and the script shows them. #}
+{% macro friend_checkboxes(friends, chosen_ids, legend) -%}
+<fieldset class="friend-picker">
+  <legend>{{ legend }}</legend>
+  <div class="friend-picker-tools" hidden>
+    <button type="button" class="secondary small" data-check="all">全選</button>
+    <button type="button" class="secondary small" data-check="none">全不選</button>
+  </div>
+  <div class="friend-options">
+    {% for f in friends %}
+    <label class="check">
+      <input type="checkbox" name="friend" value="{{ f.id }}" {% if f.id in chosen_ids %}checked{% endif %}>
+      {{ f.display_name }}
+    </label>
+    {% endfor %}
+  </div>
+</fieldset>
+{%- endmacro %}

@@ -1,4 +1,4 @@
-{# Follow / unfollow button and a one-line user row, shared by the social pages. #}
+{# Friend buttons and a one-line user row, shared by the social pages. #}
 
 {% macro avatar(user, cls="avatar small") -%}
 {%- if user.has_avatar -%}
@@ -8,28 +8,45 @@
 {%- endif -%}
 {%- endmacro %}
 
-{% macro follow_button(user, following, next=None) -%}
-{%- if g.user and g.user.id != user.id -%}
-<form class="inline" method="post"
-      action="{{ url_for('social.unfollow' if following else 'social.follow', user_id=user.id) }}">
+{# One small POST form; every friend action is a button like this. #}
+{% macro friend_form(endpoint, user, label, next, cls="", confirm_text="") -%}
+<form class="inline" method="post" action="{{ url_for(endpoint, user_id=user.id) }}"
+      {%- if confirm_text %} onsubmit="return confirm('{{ confirm_text }}')"{% endif %}>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-  {% if following %}
-  <button class="secondary">已追蹤 ✓</button>
-  {% else %}
-  <button>＋ 追蹤</button>
-  {% endif %}
+  <button{% if cls %} class="{{ cls }}"{% endif %}>{{ label }}</button>
 </form>
+{%- endmacro %}
+
+{# relation: 'friend', 'sent', 'received' or 'none' (see social.relation). #}
+{% macro friend_buttons(user, relation, next=None) -%}
+{%- if g.user and g.user.id != user.id -%}
+<span class="friend-actions">
+  {% if relation == 'friend' %}
+  <span class="badge">好友</span>
+  {{ friend_form('social.unfriend', user, '刪除好友', next, 'secondary',
+       '確定要刪除好友嗎？刪除後你們就不再是好友，雙方都看不到彼此設成好友可見的餐廳。') }}
+  {% elif relation == 'received' %}
+  <span class="tag">想加你為好友</span>
+  {{ friend_form('social.accept_request', user, '同意', next) }}
+  {{ friend_form('social.decline_request', user, '拒絕', next, 'secondary') }}
+  {% elif relation == 'sent' %}
+  <span class="meta">已送出邀請</span>
+  {{ friend_form('social.cancel_request', user, '取消邀請', next, 'secondary') }}
+  {% else %}
+  {{ friend_form('social.send_request', user, '＋ 加好友', next) }}
+  {% endif %}
+</span>
 {%- endif -%}
 {%- endmacro %}
 
-{% macro user_row(user, following, next) -%}
+{% macro user_row(user, relation, next) -%}
 <article class="item user-row">
   {{ avatar(user) }}
   <div class="user-row-name">
     <a href="{{ url_for('users.profile', user_id=user.id) }}">{{ user.display_name }}</a>
     {% if user.nickname %}<span class="meta">@{{ user.username }}</span>{% endif %}
   </div>
-  {{ follow_button(user, following, next) }}
+  {{ friend_buttons(user, relation, next) }}
 </article>
 {%- endmacro %}

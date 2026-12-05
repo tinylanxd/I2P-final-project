@@ -273,14 +273,18 @@ def visible_to(me):
     )
 
 
-def chosen_friends(me, raw_ids):
+def chosen_friends(me, raw_ids, friends=None):
     """The friends among raw_ids (from the query string), in friends_of order.
 
     Ids that are not a current friend of `me` are ignored, so a forged id
-    cannot reveal anyone else's friends-only restaurants.
+    cannot reveal anyone else's friends-only restaurants. Pass `friends`
+    (the result of friends_of(me)) when the caller already has it, so the
+    list is not loaded twice.
     """
+    if friends is None:
+        friends = friends_of(me)
     wanted = set(raw_ids)
-    return [user for user in friends_of(me) if user.id in wanted]
+    return [user for user in friends if user.id in wanted]
 
 
 def rating_stats(restaurant_ids):
@@ -411,9 +415,12 @@ def index():
     me = session["user_id"]
     scope = get_scope(request.args.get("scope"))
     q = request.args.get("q", "").strip()
-    friends = friends_of(me) if scope == "friends" else []
-    chosen = chosen_friends(me, request.args.getlist("friend", type=int))
-    chosen_ids = [user.id for user in chosen] if scope == "friends" else []
+    # Friends are only needed on the "friends" tab, so other tabs skip the query.
+    friends, chosen_ids = [], []
+    if scope == "friends":
+        friends = friends_of(me)
+        raw_ids = request.args.getlist("friend", type=int)
+        chosen_ids = [user.id for user in chosen_friends(me, raw_ids, friends)]
     stmt = scope_query(scope, me, chosen_ids)
 
     if q:
@@ -454,10 +461,11 @@ def pick():
     drawn = request.args.get("draw") == "1"
     count_raw = request.args.get("count", "")
     pick_count = COUNT_CHOICES.get(count_raw, 1)
+    # Always loaded: the checkboxes are on the page for every scope, so the
+    # browser can show them as soon as "和好友一起" is selected.
     friends = friends_of(me)
-    chosen_ids = [
-        user.id for user in chosen_friends(me, request.args.getlist("friend", type=int))
-    ]
+    raw_ids = request.args.getlist("friend", type=int)
+    chosen_ids = [user.id for user in chosen_friends(me, raw_ids, friends)]
     results, count, error = [], 0, None
 
     if drawn:

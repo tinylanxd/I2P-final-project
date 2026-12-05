@@ -5,9 +5,11 @@
 {# The friends picked on the "friends" tab go along to the pick page too. #}
 {% set list_friends = (chosen_ids or none) if list_scope == 'friends' else none %}
 
-{% macro nav_button(label, href, active) -%}
+{# count: an optional number shown as a small badge after the label (hidden at 0). #}
+{% macro nav_button(label, href, active, count=0) -%}
 <a class="button{{ '' if active else ' secondary' }}" href="{{ href }}"
-   {%- if active %} aria-current="page"{% endif %}>{{ label }}</a>
+   {%- if active %} aria-current="page"{% endif %}>{{ label }}
+   {%- if count %}<span class="nav-count" title="{{ count }} 個待處理的好友邀請">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 
 <header class="site-nav">
@@ -19,7 +21,8 @@
     {{ nav_button('＋ 新增餐廳', url_for('restaurants.new'), here == 'restaurants.new') }}
     {# On the list page, draw from the scope being viewed. #}
     {{ nav_button('🎲 隨機抽一間', url_for('restaurants.pick', scope=list_scope, friend=list_friends), here == 'restaurants.pick') }}
-    {{ nav_button('👥 好友', url_for('social.friends'), here == 'social.friends') }}
+    {# One COUNT query per page: friend requests waiting for this user. #}
+    {{ nav_button('👥 好友', url_for('social.friends'), here == 'social.friends', received_request_count(g.user.id)) }}
   </nav>
   <div class="nav-user">
     <a href="{{ url_for('users.profile', user_id=g.user.id) }}">我的個人頁</a>

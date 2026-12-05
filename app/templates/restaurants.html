@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import summary, actions %}
+{% from "_macros.html" import summary, actions, friend_checkboxes %}
 {% block title %}{{ {'mine': '我的餐廳', 'public': '公用餐廳', 'favorites': '我的收藏', 'friends': '和好友一起'}[scope] }}{% endblock %}
 {% block content %}
 <div class="page">
@@ -8,19 +8,16 @@
     <input name="q" value="{{ q }}" placeholder="搜尋名稱、分類、餐點或地址">
     <button>搜尋</button>
     {% if scope == 'friends' %}
-    <fieldset class="friend-picker">
-      <legend>和哪些好友一起看（勾選後按「搜尋」）</legend>
-      {% for f in friends %}
-      <label class="check">
-        <input type="checkbox" name="friend" value="{{ f.id }}" {% if f.id in chosen_ids %}checked{% endif %}>
-        {{ f.display_name }}
-      </label>
-      {% else %}
-      <p class="meta">你還沒有好友（互相追蹤才算好友），先到「👥 好友」找人吧</p>
-      {% endfor %}
-    </fieldset>
+    {% if friends %}
+    {{ friend_checkboxes(friends, chosen_ids, '和哪些好友一起看（勾選後按「搜尋」）') }}
+    {% else %}
+    <p class="meta friend-picker-empty">你還沒有好友（對方同意好友邀請後才算好友），先到「👥 好友」找人吧</p>
+    {% endif %}
     {% endif %}
   </form>
+  {% if scope == 'friends' and friends %}
+  <script src="{{ url_for('static', filename='friend_picker.js') }}" defer></script>
+  {% endif %}
 
   {% if scope == 'friends' %}
   <p class="meta">

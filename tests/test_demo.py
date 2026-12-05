@@ -3,7 +3,7 @@ from collections import Counter
 
 from app import create_app
 from app.demo import DEMO_PASSWORD, RESTAURANTS, USERS
-from app.models import MenuItem, Restaurant, Review, User, db
+from app.models import FriendRequest, Friendship, MenuItem, Restaurant, Review, User, db
 from app.restaurants import MAX_COMMENT, validate
 
 
@@ -89,6 +89,68 @@ class SeedDemoTestCase(unittest.TestCase):
         self.assertIn("範例資料已經存在，沒有變更", output)
         self.assertEqual(self.counts()["User"], 1)
         self.assertEqual(self.counts()["Restaurant"], 0)
+
+    def friendships(self):
+        """{frozenset of the two usernames}"""
+        with self.app.app_context():
+            names = dict(db.session.execute(db.select(User.id, User.username)).all())
+            return {
+                frozenset((names[f.user_low_id], names[f.user_high_id]))
+                for f in db.session.scalars(db.select(Friendship))
+            }
+
+    def request_count(self):
+        with self.app.app_context():
+            return db.session.scalar(db.select(db.func.count(FriendRequest.id)))
+
+    def ids(self):
+        with self.app.app_context():
+            return dict(db.session.execute(db.select(User.username, User.id)).all())
+
+    def login(self, username, password=DEMO_PASSWORD):
+        client = self.app.test_client()
+        client.post("/login", data={"username": username, "password": password})
+        return client
+
+    def test_demo_accounts_are_friends(self):
+        self.seed()
+        # Friends straight away, with no request left behind.
+        self.assertEqual(self.friendships(), {frozenset(("demo", "foodie"))})
+        self.assertEqual(self.request_count(), 0)
+        ids = self.ids()
+        page = self.login("demo").get(f"/users/{ids['foodie']}").get_data(as_text=True)
+        self.assertIn('<span class="badge">好友</span>', page)
+        self.assertIn(f'action="/users/{ids["foodie"]}/unfriend"', page)
+
+    def test_some_restaurants_are_friends_only(self):
+        self.seed()
+        with self.app.app_context():
+            rows = db.session.scalars(db.select(Restaurant)).all()
+            visibility = Counter((r.owner.username, r.visibility) for r in rows)
+        self.assertEqual(
+            visibility,
+            {
+                ("demo", "public"): 2,
+                ("demo", "friends"): 3,
+                ("demo", "private"): 1,
+                ("foodie", "public"): 6,
+            },
+        )
+
+    def test_foodie_sees_demos_friends_only_restaurants(self):
+        self.seed()
+        with self.app.app_context():
+            demo_id = db.session.scalar(db.select(User.id).filter_by(username="demo"))
+        foodie = self.login("foodie")
+
+        profile = foodie.get(f"/users/{demo_id}").get_data(as_text=True)
+        together = foodie.get(
+            f"/restaurants/?scope=friends&friend={demo_id}"
+        ).get_data(as_text=True)
+        for html in (profile, together):
+            self.assertIn("晨光早午餐", html)  # friends-only
+            self.assertIn("小巷拉麵", html)  # public
+            self.assertNotIn("夜貓鹹酥雞", html)  # private
 
     def test_sample_restaurants_pass_the_form_validation(self):
         for data in RESTAURANTS:

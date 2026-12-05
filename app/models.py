@@ -35,7 +35,7 @@ class Restaurant(db.Model):
     - public database:   rows whose is_public is True (visible to everyone)
 
     A row that is not public but has friends_only set is visible to the owner's
-    friends (people who follow each other). Use the `visibility` property to
+    friends (see Friendship). Use the `visibility` property to
     read or change the two columns together.
     """
 
@@ -127,15 +127,45 @@ class Favorite(db.Model):
     )
 
 
+class FriendRequest(db.Model):
+    """A pending friend request from sender_id to receiver_id.
 
-class Follow(db.Model):
-    """follower_id follows followed_id. Two people who follow each other are friends."""
+    Only pending requests are stored: accepting turns it into a Friendship,
+    and declining or cancelling deletes it. A request never grants access.
+    """
 
     __table_args__ = (
-        db.UniqueConstraint("follower_id", "followed_id"),
-        db.CheckConstraint("follower_id != followed_id"),
+        db.UniqueConstraint("sender_id", "receiver_id"),
+        db.CheckConstraint("sender_id != receiver_id"),
     )
 
     id = db.Column(db.Integer, primary_key=True)
-    follower_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
-    followed_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    sender_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    receiver_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+
+
+class Friendship(db.Model):
+    """Two users who are friends. Friendship is symmetric, so each pair is
+    stored once with the smaller id first; the constraints then rule out
+    befriending yourself and a second row for the same pair in either order.
+    Build rows with Friendship.of(a, b) so the order is always right.
+    """
+
+    __table_args__ = (
+        db.UniqueConstraint("user_low_id", "user_high_id"),
+        db.CheckConstraint("user_low_id < user_high_id"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_low_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    user_high_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+
+    @staticmethod
+    def pair(user_id, other_id):
+        """The two ids in the order they are stored."""
+        return min(user_id, other_id), max(user_id, other_id)
+
+    @classmethod
+    def of(cls, user_id, other_id):
+        low, high = cls.pair(user_id, other_id)
+        return cls(user_low_id=low, user_high_id=high)

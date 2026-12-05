@@ -71,7 +71,7 @@
   </label>
   <fieldset>
     <legend>誰看得到</legend>
-    {% set hints = {'private': '只有我', 'friends': '我的好友（互相追蹤的人）', 'public': '所有人，會出現在公用資料庫'} %}
+    {% set hints = {'private': '只有我', 'friends': '我的好友（同意好友邀請的人）', 'public': '所有人，會出現在公用資料庫'} %}
     {% for value, label in VISIBILITY_LABELS.items() %}
     <label class="check">
       <input type="radio" name="visibility" value="{{ value }}" {% if form.visibility == value %}checked{% endif %}>

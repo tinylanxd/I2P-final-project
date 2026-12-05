@@ -2,6 +2,12 @@
   box-sizing: border-box;
 }
 
+/* Rules such as `fieldset { display: grid }` would otherwise show elements
+   that carry the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
 /* Reserve the scrollbar's space on every page, so the centered layout does not
    shift sideways between short pages and long ones. */
 html {
@@ -150,6 +156,7 @@ button {
 
 .search {
   display: flex;
+  flex-wrap: wrap;  /* lets the friend checkboxes take a row of their own */
   gap: 8px;
   margin-bottom: 16px;
 }
@@ -393,14 +400,26 @@ form.inline {
 }
 /* ---------------------------------------------------------------- social */
 
-.follow-stats {
+.friend-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 8px;
 }
 
-.follow-stats a {
-  color: inherit;
+/* Pending friend requests next to the friends button in the bar. */
+.nav-count {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .avatar.small {
@@ -452,4 +471,49 @@ form.inline {
 
 .nav-user form {
   margin: 0;
+}
+
+/* ---- friend checkboxes (_macros.html friend_checkboxes) ---- */
+.search .friend-picker,
+.search .friend-picker-empty {
+  flex-basis: 100%;
+}
+
+.friend-picker-empty {
+  margin: 0;
+}
+
+.friend-picker-tools {
+  display: flex;
+  gap: 8px;
+}
+
+/* Many friends wrap onto several rows instead of one long column. */
+.friend-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.friend-options .check {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+button.small {
+  padding: 4px 10px;
+  font-size: 0.875rem;
+}
+
+/* ---- restaurants on the profile page ---- */
+.profile-restaurants {
+  margin-top: 24px;
+}
+
+.profile-restaurants > h2 {
+  margin-bottom: 8px;
+}
+
+.profile-restaurants > p.meta {
+  margin: 0 0 12px;
 }

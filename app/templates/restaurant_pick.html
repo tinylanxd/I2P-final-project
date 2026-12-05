@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import rating, map_link, price_tag %}
+{% from "_macros.html" import rating, map_link, price_tag, friend_checkboxes %}
 {% block title %}隨機抽一間{% endblock %}
 {% block content %}
 <div class="page">
@@ -10,28 +10,22 @@
     {% for item in results %}<input type="hidden" name="last" value="{{ item.restaurant.id }}">{% endfor %}
 
     <label>從哪裡抽
-      <select name="scope">
+      <select name="scope" data-friend-picker="friend-picker">
         {% for value, label in scope_labels.items() %}
         <option value="{{ value }}" {% if scope == value %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </label>
 
-    {% if friends %}
-    <fieldset>
-      <legend>和哪些好友一起抽（選「和好友一起」時使用）</legend>
-      <div class="price-options">
-        {% for f in friends %}
-        <label class="check">
-          <input type="checkbox" name="friend" value="{{ f.id }}" {% if f.id in chosen_ids %}checked{% endif %}>
-          {{ f.display_name }}
-        </label>
-        {% endfor %}
-      </div>
-    </fieldset>
-    {% elif scope == 'friends' %}
-    <p class="meta">你還沒有好友（互相追蹤才算好友），目前只會從你自己的餐廳抽</p>
-    {% endif %}
+    {# Only shown for "和好友一起". The server decides for the first view;
+       friend_picker.js shows or hides it when the select changes. #}
+    <div id="friend-picker" {% if scope != 'friends' %}hidden{% endif %}>
+      {% if friends %}
+      {{ friend_checkboxes(friends, chosen_ids, '和哪些好友一起抽') }}
+      {% else %}
+      <p class="meta">你還沒有好友（對方同意好友邀請後才算好友），目前只會從你自己的餐廳抽</p>
+      {% endif %}
+    </div>
 
     <label>抽幾間
       <select name="count">
@@ -97,6 +91,7 @@
   {% endif %}
 </div>
 
+<script src="{{ url_for('static', filename='friend_picker.js') }}" defer></script>
 <script>
 (function () {
   var form = document.getElementById('pick-form');
