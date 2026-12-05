@@ -2,7 +2,7 @@
 {% from "_social.html" import user_row %}
 {% block title %}好友{% endblock %}
 {% block content %}
-<div class="page">
+<div class="page narrow">
   <form class="search" method="get" action="{{ url_for('social.friends') }}">
     <input name="q" value="{{ q }}" maxlength="30" placeholder="用用戶名或暱稱找人">
     <button>搜尋</button>

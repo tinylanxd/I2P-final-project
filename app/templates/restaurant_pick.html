@@ -2,7 +2,7 @@
 {% from "_macros.html" import rating, map_link, price_tag, friend_checkboxes %}
 {% block title %}隨機抽一間{% endblock %}
 {% block content %}
-<div class="page">
+<div class="page narrow">
   <form class="card wide pick-form" method="get" action="{{ url_for('restaurants.pick') }}" id="pick-form">
     <h1>🎲 隨機抽一間</h1>
     {# Hidden, not the button's value: form.submit() in the script below does not send the button. #}

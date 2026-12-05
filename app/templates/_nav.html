@@ -13,6 +13,7 @@
 {%- endmacro %}
 
 <header class="site-nav">
+  <a class="brand" href="{{ url_for('main.home') }}">美食地圖</a>
   <nav class="nav-main" aria-label="功能">
     {{ nav_button('首頁', url_for('main.home'), here == 'main.home') }}
     {{ nav_button('我的餐廳', url_for('restaurants.index', scope='mine'), list_scope == 'mine') }}

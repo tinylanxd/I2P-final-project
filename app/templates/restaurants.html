@@ -26,6 +26,7 @@
   </p>
   {% endif %}
 
+  <div class="cards">
   {% for r in restaurants %}
   <article class="item">
     {{ summary(r, me, stats.get(r.id), '我的餐廳' if scope == 'friends' and r.user_id == me else '') }}
@@ -39,5 +40,6 @@
     {% else %}還沒有餐廳，按上方「＋ 新增餐廳」開始吧{% endif %}
   </p>
   {% endfor %}
+  </div>
 </div>
 {% endblock %}

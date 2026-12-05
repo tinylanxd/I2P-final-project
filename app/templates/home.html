@@ -4,13 +4,17 @@
 {% block content %}
 <div class="page">
   <div class="home-head">
-    <h1>今天吃什麼？</h1>
+    <div>
+      <h1>今天吃什麼？</h1>
+      <p>從你的餐廳、好友和公用餐廳隨機推薦，評分越高越容易出現</p>
+    </div>
     {% if restaurants %}
     <a class="button secondary" href="{{ url_for('main.home') }}">🔄 換一批</a>
     {% endif %}
   </div>
 
   {# No action buttons here: they redirect back, and reloading this page draws a new set. #}
+  <div class="cards">
   {% for r in restaurants %}
   <article class="item">
     {{ summary(r, me, stats.get(r.id), '我的餐廳' if r.user_id == me else ('公用餐廳' if r.is_public else '好友的餐廳')) }}
@@ -18,5 +22,6 @@
   {% else %}
   <p class="empty">還沒有可以推薦的餐廳。按上方「＋ 新增餐廳」，或到「公用餐廳」看看</p>
   {% endfor %}
+  </div>
 </div>
 {% endblock %}

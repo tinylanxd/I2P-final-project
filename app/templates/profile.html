@@ -31,6 +31,7 @@
   {% if me == user.id %}
   <p class="meta">別人看你的個人頁時，只看得到公開的餐廳；好友還看得到好友可見的餐廳。</p>
   {% endif %}
+  <div class="cards">
   {% for r in restaurants %}
   <article class="item">
     {# The owner sees every visibility; summary() already badges public and friends-only. #}
@@ -42,5 +43,6 @@
     {% else %}目前沒有你看得到的餐廳{% endif %}
   </p>
   {% endfor %}
+  </div>
 </section>
 {% endblock %}
