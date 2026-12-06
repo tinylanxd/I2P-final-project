@@ -177,6 +177,12 @@ button {
   box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
 }
 
+/* Long unbroken text (URLs, addresses) wraps instead of widening the page. */
+.item,
+.card {
+  overflow-wrap: anywhere;
+}
+
 .item p {
   margin: 8px 0 0;
 }
@@ -255,12 +261,6 @@ button.danger {
 button[disabled] {
   opacity: 0.5;
   cursor: default;
-}
-
-.check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .empty {
@@ -394,13 +394,21 @@ form.inline {
 
 /* ---- shared button bar (_nav.html) ---- */
 .site-nav {
+  max-width: 720px;
+  margin: 0 auto 16px;
+}
+
+.nav-menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px 16px;
-  max-width: 720px;
-  margin: 0 auto 16px;
+}
+
+/* Only shown on phones (see the phones section). */
+.nav-toggle {
+  display: none;
 }
 
 .nav-main,
@@ -417,4 +425,90 @@ form.inline {
 
 .nav-user form {
   margin: 0;
+}
+
+/* ---- phones ---- */
+@media (max-width: 600px) {
+  body {
+    padding: 12px;
+  }
+
+  .card {
+    margin-top: 16px;
+    padding: 16px;
+  }
+
+  fieldset {
+    padding: 8px;
+  }
+
+  /* Menu rows: the name on its own line, price and remove button below. */
+  .menu-row {
+    grid-template-columns: 1fr auto;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e7e5e4;
+  }
+
+  .menu-row input[name="item_name"] {
+    grid-column: 1 / -1;
+  }
+
+  .review-form select {
+    flex-basis: 100%;
+  }
+
+  /* 44px tap targets. */
+  button,
+  a.button {
+    min-height: 44px;
+  }
+
+  .toolbar a,
+  .top a,
+  .card p a,
+  .profile > a,
+  .item h2 a,
+  .item p > a[target="_blank"] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Button bar: a menu button opens the full list (nav.js sets "open"). */
+  .nav-js .nav-toggle {
+    display: inline-flex;
+  }
+
+  .nav-js .site-nav:not(.open) .nav-menu {
+    display: none;
+  }
+
+  .nav-js .nav-menu {
+    margin-top: 8px;
+  }
+
+  .nav-menu,
+  .nav-main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-user {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #e7e5e4;
+  }
+
+  .nav-user a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .nav-user button {
+    width: 100%;
+  }
 }

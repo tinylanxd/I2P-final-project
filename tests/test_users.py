@@ -148,7 +148,8 @@ class ProfileEditTests(UsersTestCase):
 
         page = self.client.get("/users/1").get_data(as_text=True)
         self.assertNotIn("<b>x</b>", page)
-        self.assertNotIn("<script>", page)
+        self.assertNotIn("<script>bad()", page)
+        self.assertIn("&lt;script&gt;bad()", page)
         self.assertIn("&lt;b&gt;x&lt;/b&gt;", page)
 
 
