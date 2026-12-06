@@ -27,7 +27,7 @@
     <h2>用戶名</h2>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>用戶名
-      <input name="username" maxlength="30" value="{{ form.username }}" autocomplete="username" required>
+      <input name="username" maxlength="30" value="{{ form.username }}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     </label>
     <button>儲存用戶名</button>
   </form>

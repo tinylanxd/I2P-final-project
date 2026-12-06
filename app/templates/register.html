@@ -6,7 +6,7 @@
   <h1>註冊</h1>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>用戶名
-    <input name="username" maxlength="30" autocomplete="username" required autofocus>
+    <input name="username" maxlength="30" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
   </label>
   <label>密碼
     <input name="password" type="password" autocomplete="new-password" required>

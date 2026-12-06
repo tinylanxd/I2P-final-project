@@ -5,7 +5,7 @@
 <div class="page">
   <form class="search" method="get" action="{{ url_for('restaurants.index') }}">
     <input type="hidden" name="scope" value="{{ scope }}">
-    <input name="q" value="{{ q }}" placeholder="搜尋名稱、分類、餐點或地址">
+    <input name="q" value="{{ q }}" enterkeyhint="search" placeholder="搜尋名稱、分類、餐點或地址">
     <button>搜尋</button>
   </form>
 
