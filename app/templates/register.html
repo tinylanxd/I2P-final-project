@@ -2,6 +2,10 @@
 {% block title %}註冊{% endblock %}
 {% block nav %}{% endblock %}
 {% block content %}
+<div class="auth-brand">
+  <span class="brand">美食地圖</span>
+  <p>記錄你喜歡的餐廳，和好友一起決定今天吃什麼</p>
+</div>
 <form class="card" method="post">
   <h1>註冊</h1>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

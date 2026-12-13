@@ -1,5 +1,46 @@
+/* ================================================================
+   設計變數：簡約質感風格，黑白灰為主、深藏青點綴。
+   顏色、圓角、陰影都集中在這裡，改這裡就能調整整站風格。
+   色票來源（2026-12-05 查詢）：
+   - 黑白灰：Tailwind CSS v3 的 stone 色階
+     https://v3.tailwindcss.com/docs/customizing-colors
+   - 藏青、淡藍、古金：Radix Colors 的 indigo12、indigo3、indigo6、gold11
+     https://github.com/radix-ui/colors/blob/main/src/light.ts
+   ================================================================ */
+:root {
+  --bg: #fafaf9;          /* 背景（stone-50） */
+  --surface: #ffffff;     /* 卡片、輸入框 */
+  --subtle: #f1f0eb;      /* 次要底色：標籤、表頭 */
+  --ink: #1c1917;         /* 主要文字、主要按鈕（stone-900） */
+  --ink-hover: #3a3633;
+  --ink-soft: #57534e;    /* 次要文字（stone-600） */
+  --muted: #78716c;       /* 註解文字（stone-500，對比度 4.59:1） */
+  --line: #e7e5e4;        /* 細框線（stone-200） */
+  --line-strong: #cfccc4;
+  --accent: #1f2d5c;      /* 深藏青點綴（Radix indigo12） */
+  --accent-hover: #3a5bc7;  /* 連結滑過時亮一點的藍（Radix indigo11） */
+  --accent-soft: #edf2fe; /* 淡藍底色（Radix indigo3） */
+  --accent-line: #c1d0ff; /* 淡藍框線（Radix indigo6） */
+  --star: #71624b;        /* 古金，只用在星星（Radix gold11） */
+  --danger: #9b2c2c;
+  --danger-soft: #f6e7e5;
+  --success: #1f2d5c;
+  --success-soft: #edf2fe;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --shadow: 0 1px 2px rgb(28 25 23 / 4%);
+  --shadow-hover: 0 4px 16px rgb(28 25 23 / 6%);
+  --ring: 0 0 0 3px rgb(31 45 92 / 18%);
+}
+
 * {
   box-sizing: border-box;
+}
+
+/* Rules such as `fieldset { display: grid }` would otherwise show elements
+   that carry the hidden attribute. */
+[hidden] {
+  display: none !important;
 }
 
 /* Reserve the scrollbar's space on every page, so the centered layout does not
@@ -10,21 +51,42 @@ html {
 
 body {
   margin: 0;
-  padding: 16px;
-  background: #fff7ed;
-  color: #292524;
-  font-family: system-ui, "Microsoft JhengHei", sans-serif;
+  padding: 0 20px 64px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+  font-size: 15px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
 }
 
+h1,
+h2 {
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 1.75rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+/* ---- 卡片（登入、設定、表單） ---- */
 .card {
   display: grid;
-  gap: 16px;
-  max-width: 360px;
-  margin: 10vh auto 0;
-  padding: 24px;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+  gap: 18px;
+  max-width: 400px;
+  margin: 48px auto 0;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: fade-in 0.3s ease-out both;
 }
 
 h1,
@@ -35,13 +97,45 @@ h2,
 
 label {
   display: grid;
-  gap: 4px;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
 }
 
+/* ---- 輸入框 ---- */
 input,
-textarea {
-  padding: 8px;
+textarea,
+select {
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
+  font-size: 0.95rem;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--muted);
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 textarea {
@@ -49,23 +143,91 @@ textarea {
 }
 
 a {
-  color: #c2410c;
+  color: var(--accent);
+  text-decoration: none;
+  transition: color 0.15s;
 }
 
-/* Every button has a 1px border and a fixed line height, so filled and outlined
+a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- 按鈕 ----
+   Every button has a 1px border and a fixed line height, so filled and outlined
    buttons are the same height, and emoji such as 🎲 or ♥ do not make one taller. */
-button {
+button,
+a.button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   padding: 8px 16px;
-  border: 1px solid #c2410c;
-  border-radius: 4px;
-  background: #c2410c;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--ink);
   color: #fff;
   font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
   line-height: 1.4;
+  text-decoration: none;
   cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+button:hover,
+a.button:hover {
+  border-color: var(--ink-hover);
+  background: var(--ink-hover);
+  color: #fff;
+  text-decoration: none;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+button.secondary,
+a.button.secondary {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+button.secondary:hover,
+a.button.secondary:hover {
+  border-color: var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+button.danger {
+  border-color: var(--danger);
+  background: var(--surface);
+  color: var(--danger);
+}
+
+button.danger:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+button[disabled],
+button[disabled]:hover {
+  border-color: var(--line);
+  background: var(--subtle);
+  color: var(--muted);
+  cursor: default;
+}
+
+button.small {
+  padding: 3px 10px;
+  font-size: 0.8rem;
 }
 
 .top {
@@ -73,20 +235,37 @@ button {
   justify-content: flex-end;
   align-items: center;
   gap: 16px;
-}
-
-.profile {
-  justify-items: center;
-  text-align: center;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding-top: 20px;
 }
 
 .muted {
-  color: #78716c;
+  color: var(--muted);
+}
+
+/* ---- 個人頁 ---- */
+.profile {
+  justify-items: center;
+  max-width: 440px;
+  gap: 12px;
+  text-align: center;
+}
+
+.friend-stats {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.friend-stats strong {
+  color: var(--ink);
+  font-size: 1.1rem;
 }
 
 .bio {
   white-space: pre-line;
   overflow-wrap: anywhere;
+  color: var(--ink-soft);
 }
 
 .avatar {
@@ -94,22 +273,30 @@ button {
   place-items: center;
   width: 96px;
   height: 96px;
+  border: 1px solid var(--line);
   border-radius: 50%;
   object-fit: cover;
-  background: #fed7aa;
-  color: #9a3412;
-  font-size: 40px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 36px;
+  font-weight: 600;
 }
 
+/* ---- 設定頁 ---- */
 .settings {
   display: grid;
   gap: 16px;
-  max-width: 360px;
+  max-width: 440px;
   margin: 0 auto;
+}
+
+.settings > h1 {
+  margin-top: 8px;
 }
 
 .settings .card {
   width: 100%;
+  max-width: none;
   margin: 0;
 }
 
@@ -117,51 +304,182 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
+  cursor: pointer;
 }
 
+/* ---- 提示訊息 ---- */
 .message {
-  max-width: 360px;
-  margin: 0 auto 8px;
-  padding: 8px 16px;
-  border-radius: 4px;
+  max-width: 440px;
+  margin: 0 auto 12px;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+  animation: fade-in 0.3s ease-out both;
 }
 
 .message.error {
-  background: #fee2e2;
-  color: #991b1b;
+  border-color: #e8cfcb;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .message.success {
-  background: #dcfce7;
-  color: #166534;
+  border-color: var(--accent-line);
+  background: var(--success-soft);
+  color: var(--success);
 }
 
-/* ---- restaurants ---- */
+/* ================================================================
+   頂端導覽列（_nav.html）：細線分隔，選到的項目底下有一條藏青底線
+   ================================================================ */
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 24px;
+  max-width: 1040px;
+  margin: 0 auto 32px;
+  padding: 16px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  padding-bottom: 14px;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.brand:hover {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/* logo 前面的藏青小方塊 */
+.brand::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 10px;
+  border-radius: 2px;
+  background: var(--accent);
+  vertical-align: 1px;
+}
+
+/* The wrapper only matters on phones, where it opens and closes as one list.
+   On wider screens its children lay out directly in the bar. */
+.nav-menu {
+  display: contents;
+}
+
+/* Only shown on phones (see the phone section). */
+.nav-toggle {
+  display: none;
+}
+
+.nav-main,
+.nav-user {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.nav-main {
+  flex: 1;
+  gap: 4px;
+}
+
+/* 導覽列的按鈕看起來像文字分頁，不像按鈕 */
+.site-nav .nav-main a.button {
+  padding: 6px 10px 18px;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  box-shadow: inset 0 -2px 0 transparent;
+}
+
+.site-nav .nav-main a.button:hover {
+  color: var(--ink);
+}
+
+.site-nav .nav-main a.button[aria-current="page"] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.nav-user {
+  gap: 16px;
+  padding-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.nav-user a {
+  color: var(--ink-soft);
+}
+
+.nav-user form {
+  margin: 0;
+}
+
+.nav-user button.secondary {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+/* Pending friend requests next to the friends button in the bar. */
+.nav-count {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ================================================================
+   餐廳清單與卡片
+   ================================================================ */
 .page {
-  max-width: 720px;
+  max-width: 1040px;
   margin: 0 auto;
+}
+
+/* 單欄頁面（餐廳詳細、好友、抽籤）用窄一點的寬度，比較好讀 */
+.page.narrow {
+  max-width: 720px;
+}
+
+.page > h2 {
+  margin: 32px 0 4px;
+}
+
+.page > h2 + p.meta {
+  margin: 0 0 12px;
 }
 
 .toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
 }
 
 .search {
   display: flex;
+  flex-wrap: wrap;  /* lets the friend checkboxes take a row of their own */
   gap: 8px;
-  margin-bottom: 16px;
-}
-
-/* Home page: the heading and the 換一批 button on one line. */
-.home-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 
 .search input[name="q"] {
@@ -169,12 +487,63 @@ button {
   min-width: 0;
 }
 
+/* 首頁標題區：大標題 + 灰色副標題，換一批按鈕靠右 */
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.home-head h1 {
+  font-size: 2rem;
+}
+
+.home-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+/* 卡片格線：寬螢幕兩到三欄，手機一欄 */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.cards > .empty {
+  grid-column: 1 / -1;
+}
+
+.cards > .item {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+
+/* 讓按鈕列固定在卡片底部，同一排卡片的按鈕會對齊 */
+.cards > .item > .actions {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
 .item {
-  margin-bottom: 12px;
-  padding: 16px;
-  border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgb(0 0 0 / 10%);
+  margin-bottom: 16px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: border-color 0.2s, box-shadow 0.2s;
+  animation: fade-in 0.3s ease-out both;
+}
+
+/* 有連結標題的餐廳卡片：滑過只把框線加深 */
+.item:has(h2 a):hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-hover);
 }
 
 /* Long unbroken text (URLs, addresses) wraps instead of widening the page. */
@@ -187,38 +556,58 @@ button {
   margin: 8px 0 0;
 }
 
+.item > h2 {
+  margin: 0 0 14px;
+}
+
 .item-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
 }
 
-.item h2 {
-  margin: 0;
+.item-head h1,
+.item-head h2 {
+  margin: 0 4px 0 0;
+}
+
+.item-head h2 {
   font-size: 1.1rem;
 }
 
+.item h2 a {
+  color: inherit;
+}
+
+.item h2 a:hover {
+  color: var(--accent);
+  text-decoration: none;
+}
+
 .meta {
-  color: #78716c;
-  font-size: 0.875rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .tag,
 .badge {
-  padding: 2px 8px;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 4px;
   font-size: 0.75rem;
+  line-height: 1.7;
 }
 
 .tag {
-  background: #ffedd5;
-  color: #9a3412;
+  background: var(--subtle);
+  color: var(--ink-soft);
 }
 
 .badge {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .actions {
@@ -226,72 +615,47 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 .actions form {
-  margin: 0;
+  display: contents;  /* 讓表單裡的按鈕跟其他按鈕一起排列、一起換行 */
 }
 
-a.button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 16px;
-  border: 1px solid #c2410c;
-  border-radius: 4px;
-  background: #c2410c;
-  color: #fff;
-  line-height: 1.4;
-  text-decoration: none;
-}
-
-button.secondary,
-a.button.secondary {
-  border: 1px solid #c2410c;
-  background: #fff;
-  color: #c2410c;
-}
-
-button.danger {
-  border-color: #991b1b;
-  background: #991b1b;
-}
-
-button[disabled] {
-  opacity: 0.5;
-  cursor: default;
+.actions button,
+.actions a.button {
+  padding: 5px 12px;
+  font-size: 0.85rem;
 }
 
 .empty {
-  margin: 32px 0;
-  color: #78716c;
+  margin: 24px 0;
+  padding: 48px 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
   text-align: center;
 }
 
 /* ---- menu, location, ratings, favorites ---- */
 .card.wide {
-  max-width: 560px;
+  max-width: 600px;
 }
 
 fieldset {
   display: grid;
   gap: 12px;
   margin: 0;
-  padding: 12px;
-  border: 1px solid #e7e5e4;
-  border-radius: 8px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
 }
 
 legend {
   padding: 0 6px;
-  color: #78716c;
-  font-size: 0.875rem;
-}
-
-select {
-  padding: 8px;
-  font: inherit;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .menu-row {
@@ -305,46 +669,72 @@ select {
   min-width: 0;
 }
 
+.menu-row .remove-row {
+  width: 38px;
+  padding: 0;
+}
+
 .stars {
-  color: #f59e0b;
+  color: var(--star);
   letter-spacing: 1px;
 }
 
 .price {
-  color: #9a3412;
-  font-size: 0.875rem;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.item h2 a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.item h2 a:hover {
-  text-decoration: underline;
-}
-
+/* 餐點預覽：細線分隔，價格靠右 */
 .menu-preview {
-  margin: 8px 0 0;
-  padding-left: 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.menu-preview li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--subtle);
+}
+
+.menu-preview li:last-child {
+  border-bottom: none;
 }
 
 table.menu {
   width: 100%;
   border-collapse: collapse;
+  font-size: 0.95rem;
 }
 
 table.menu th,
 table.menu td {
-  padding: 6px 8px;
-  border-bottom: 1px solid #e7e5e4;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--line);
   text-align: left;
+}
+
+table.menu th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+table.menu tr:last-child td {
+  border-bottom: none;
 }
 
 table.menu th:last-child,
 table.menu td:last-child {
   text-align: right;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .review-form {
@@ -363,94 +753,246 @@ form.inline {
 }
 
 .review {
-  padding: 8px 0;
-  border-bottom: 1px solid #e7e5e4;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.review:last-child {
+  border-bottom: none;
 }
 
 .review p {
   margin: 4px 0 0;
+  color: var(--ink-soft);
 }
 
 /* ---- random pick ---- */
 .card.pick-form {
-  margin: 16px auto;
+  margin: 0 auto 24px;
 }
 
 .price-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-.pick-result {
-  max-width: 560px;
-  margin: 0 auto;
-  border: 2px solid #c2410c;
-}
-
-.pick-result h2 {
-  font-size: 1.4rem;
-}
-
-/* ---- shared button bar (_nav.html) ---- */
-.site-nav {
-  max-width: 720px;
-  margin: 0 auto 16px;
-}
-
-.nav-menu {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px 16px;
-}
-
-/* Only shown on phones (see the phones section). */
-.nav-toggle {
-  display: none;
-}
-
-.nav-main,
-.nav-user {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 8px;
 }
 
-.nav-user {
-  gap: 16px;
+#pick-button {
+  padding: 11px;
+  font-size: 1rem;
 }
 
-.nav-user form {
+/* 抽中的餐廳：藏青外框 */
+.pick-result {
+  max-width: 600px;
+  margin: 0 auto 16px;
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.pick-result h2 {
+  font-size: 1.35rem;
+}
+
+.pick-result > p.meta:first-child {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* ---------------------------------------------------------------- social */
+
+.friend-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.friend-actions form.inline {
   margin: 0;
 }
 
-/* ---- phones ---- */
+.avatar.small {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  font-size: 17px;
+}
+
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+}
+
+.user-row-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.user-row-name a {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- friend checkboxes (_macros.html friend_checkboxes) ---- */
+.search .friend-picker,
+.search .friend-picker-empty {
+  flex-basis: 100%;
+}
+
+.friend-picker-empty {
+  margin: 0;
+}
+
+.friend-picker-tools {
+  display: flex;
+  gap: 8px;
+}
+
+/* Many friends wrap onto several rows instead of one long column.
+   每個選項是一個細框的小方塊，勾選時框線和底色變成藏青 */
+.friend-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.friend-options .check,
+.price-options .check {
+  min-width: 0;
+  padding: 4px 12px 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.friend-options .check:hover,
+.price-options .check:hover {
+  border-color: var(--line-strong);
+}
+
+.friend-options .check:has(input:checked),
+.price-options .check:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* ---- restaurants on the profile page ---- */
+.profile-restaurants {
+  margin-top: 40px;
+}
+
+.profile-restaurants > h2 {
+  margin-bottom: 4px;
+}
+
+.profile-restaurants > p.meta {
+  margin: 0 0 16px;
+}
+
+/* ---- 登入、註冊頁上方的品牌標誌 ---- */
+.auth-brand {
+  margin: 14vh auto 0;
+  text-align: center;
+}
+
+.auth-brand .brand {
+  display: inline-block;
+  padding: 0;
+  font-size: 1.3rem;
+}
+
+.auth-brand p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.auth-brand + .card {
+  margin-top: 28px;
+}
+
+/* ================================================================
+   動畫：只留很輕的淡入
+   ================================================================ */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* 系統設定為「減少動態效果」時，關掉動畫 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ---- 手機版 ---- */
 @media (max-width: 600px) {
   body {
-    padding: 12px;
+    padding: 0 12px 40px;
+  }
+
+  .home-head h1 {
+    font-size: 1.6rem;
   }
 
   .card {
     margin-top: 16px;
+  }
+
+  .card,
+  .item {
     padding: 16px;
   }
 
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   fieldset {
+    min-width: 0;
     padding: 8px;
+  }
+
+  /* iPhone zooms the whole page when a focused field is smaller than 16px. */
+  input,
+  textarea,
+  select {
+    min-width: 0;
+    font-size: 16px;
   }
 
   /* Menu rows: the name on its own line, price and remove button below. */
   .menu-row {
     grid-template-columns: 1fr auto;
     padding-bottom: 8px;
-    border-bottom: 1px solid #e7e5e4;
+    border-bottom: 1px solid var(--line);
   }
 
   .menu-row input[name="item_name"] {
     grid-column: 1 / -1;
+  }
+
+  .menu-row .remove-row {
+    width: 44px;
   }
 
   .review-form select {
@@ -459,7 +1001,8 @@ form.inline {
 
   /* 44px tap targets. */
   button,
-  a.button {
+  a.button,
+  .check {
     min-height: 44px;
   }
 
@@ -468,44 +1011,79 @@ form.inline {
   .card p a,
   .profile > a,
   .item h2 a,
+  .user-row-name a,
   .item p > a[target="_blank"] {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
   }
 
+  /* Friend rows: the buttons go below the name instead of squeezing it. */
+  .user-row {
+    flex-wrap: wrap;
+  }
+
+  .user-row .friend-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+
   /* Button bar: a menu button opens the full list (nav.js sets "open"). */
+  .site-nav {
+    margin-bottom: 20px;
+    padding: 8px 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-bottom: 0;
+  }
+
   .nav-js .nav-toggle {
     display: inline-flex;
+  }
+
+  .nav-menu {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .nav-js .site-nav:not(.open) .nav-menu {
     display: none;
   }
 
-  .nav-js .nav-menu {
-    margin-top: 8px;
-  }
-
-  .nav-menu,
-  .nav-main {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
+  .nav-main,
   .nav-user {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .site-nav .nav-main a.button {
+    justify-content: flex-start;
+    padding: 8px 12px;
+  }
+
+  /* The current page gets a line on its left, not below it. */
+  .site-nav .nav-main a.button[aria-current="page"] {
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .nav-user {
     gap: 8px;
-    padding-top: 8px;
-    border-top: 1px solid #e7e5e4;
+    margin-top: 8px;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--line);
   }
 
   .nav-user a {
     display: flex;
     align-items: center;
-    justify-content: center;
     min-height: 44px;
+    padding: 0 12px;
   }
 
   .nav-user button {

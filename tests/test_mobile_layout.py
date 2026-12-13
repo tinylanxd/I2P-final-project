@@ -15,6 +15,7 @@ LINK_SELECTORS = [
 ]
 LOGGED_OUT_PAGES = ["/login", "/register"]
 LOGGED_IN_PAGES = [
+    "/friends",
     "/home",
     "/restaurants/",
     "/restaurants/new",
@@ -103,7 +104,7 @@ class MobileLayoutTestCase(unittest.TestCase):
         for selector, body in rules.items():
             with self.subTest(selector=selector):
                 self.assertNotIn("min-height: 44px", body)
-        self.assertEqual(len(re.findall(r"\.check\s*\{", desktop)), 1)
+        self.assertEqual(len(re.findall(r"^\.check\s*\{", desktop, re.MULTILINE)), 1)
 
     def test_viewport_meta_on_every_page(self):
         for path in LOGGED_OUT_PAGES:

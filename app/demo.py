@@ -9,7 +9,7 @@ import click
 from flask.cli import with_appcontext
 from werkzeug.security import generate_password_hash
 
-from .models import MenuItem, Restaurant, Review, User, db
+from .models import Friendship, MenuItem, Restaurant, Review, User, db
 
 DEMO_PASSWORD = "demo"
 
@@ -18,8 +18,13 @@ USERS = [
     {"username": "foodie", "nickname": "清大吃貨", "bio": "範例帳號：分享清大附近的店"},
 ]
 
+# demo and foodie start out as friends (no request needed): foodie can see demo's
+# friends-only restaurants, and both can use "和好友一起".
+FRIENDSHIPS = [("demo", "foodie")]
+
 # Reviews are (username, stars, comment). Each user rates a restaurant at most once,
 # and only their own restaurants or public ones.
+# "friends_only": True (with is_public False) makes a restaurant visible to friends.
 RESTAURANTS = [
     {
         "owner": "demo",
@@ -57,6 +62,7 @@ RESTAURANTS = [
         "address": "新竹市東區光復路二段",
         "note": "假日早上要排隊",
         "is_public": False,
+        "friends_only": True,
         "price_level": 2,
         "latitude": 24.7962,
         "longitude": 120.9990,
@@ -70,6 +76,7 @@ RESTAURANTS = [
         "address": "新竹市東區關新路",
         "note": "配料可以自己選",
         "is_public": False,
+        "friends_only": True,
         "price_level": 2,
         "latitude": 24.7860,
         "longitude": 121.0175,
@@ -83,6 +90,7 @@ RESTAURANTS = [
         "address": "新竹市東區寶山路",
         "note": "有插座，適合讀書",
         "is_public": False,
+        "friends_only": True,
         "price_level": 2,
         "latitude": 24.7900,
         "longitude": 120.9800,
@@ -212,6 +220,9 @@ def add_demo_data():
             password_hash=generate_password_hash(DEMO_PASSWORD), **data
         )
     db.session.add_all(users.values())
+    db.session.flush()  # gives the new users the ids the friendships below need
+    for a, b in FRIENDSHIPS:
+        db.session.add(Friendship.of(users[a].id, users[b].id))
 
     for data in RESTAURANTS:
         db.session.add(
@@ -222,6 +233,7 @@ def add_demo_data():
                 address=data["address"],
                 note=data["note"],
                 is_public=data["is_public"],
+                friends_only=data.get("friends_only", False),
                 price_level=data["price_level"],
                 latitude=data["latitude"],
                 longitude=data["longitude"],

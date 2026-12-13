@@ -187,9 +187,11 @@ class NavTestCase(unittest.TestCase):
         desktop, phone = self.css_parts()
 
         self.assertIn("display: none", desktop[".nav-toggle"])
-        for part in ["display: flex", "justify-content: space-between", "gap: 8px 16px"]:
-            self.assertIn(part, desktop[".nav-menu"])
-        self.assertNotIn("display: flex", desktop[".site-nav"])
+        # On desktop the bar itself does the layout and the wrapper is not a box.
+        for part in ["display: flex", "justify-content: space-between"]:
+            self.assertIn(part, desktop[".site-nav"])
+        self.assertIn("display: contents", desktop[".nav-menu"])
+        self.assertIn("flex-direction: column", phone[".nav-menu"])
         self.assertIn("display: inline-flex", phone[".nav-js .nav-toggle"])
         self.assertIn(
             "display: none", phone[".nav-js .site-nav:not(.open) .nav-menu"]
