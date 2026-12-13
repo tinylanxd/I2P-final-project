@@ -106,7 +106,11 @@ winget install Cloudflare.cloudflared
 
 網站可以加到 iPhone 主畫面，像 App 一樣有自己的圖示、用全螢幕開啟。不用經過 App Store，也不用 Apple 開發者帳號。網站要先放在固定的 HTTPS 網址上，請看下面的「部署到 PythonAnywhere」。
 
-1. 在 iPhone 用 **Safari** 打開網站，例如 `https://ianlan.pythonanywhere.com`。
+用 iPhone 相機掃描 QR code，或直接打開 <https://ianlan.pythonanywhere.com>：
+
+<img src="docs/food-map-qrcode.png" alt="美食地圖網站的 QR code" width="240">
+
+1. 在 iPhone 用 **Safari** 打開上面的網址。
 2. 點「分享」，再選「加入主畫面」（Add to Home Screen）。
 3. 如果有「以網頁 App 打開」（Open as Web App），保持開啟，再點「加入」。
 4. 從主畫面打開「美食地圖」並登入。
