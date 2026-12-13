@@ -2,6 +2,28 @@
 
 用 Flask 寫的美食地圖網站：記錄餐廳、菜單與價格、評分和收藏，也可以把餐廳公開到公用資料庫。
 
+## 安裝到 iPhone
+
+網站可以加到 iPhone 主畫面，像 App 一樣有自己的圖示、用全螢幕開啟。不用經過 App Store，也不用 Apple 開發者帳號。網站要先放在固定的 HTTPS 網址上，請看下面的「部署到 PythonAnywhere」。
+
+用 iPhone 相機掃描 QR code，或直接打開 <https://ianlan.pythonanywhere.com>：
+
+<img src="docs/food-map-qrcode.png" alt="美食地圖網站的 QR code" width="240">
+
+1. 在 iPhone 用 **Safari** 打開上面的網址。
+2. 點「分享」，再選「加入主畫面」（Add to Home Screen）。
+3. 如果有「以網頁 App 打開」（Open as Web App），保持開啟，再點「加入」。
+4. 從主畫面打開「美食地圖」並登入。
+
+- **更新**：App 直接讀取網站，網站更新後重新打開就是新版。只有改了名稱或圖示時才要刪掉重裝。
+- **移除**：長按圖示，選擇刪除。帳號和餐廳存在伺服器上，不會消失。
+- **登入**：登入會保留到最後一次使用後的 31 天，電腦的瀏覽器也一樣。用共用電腦時，離開前請按「登出」。
+- **定位**：第一次使用時選「允許」。如果沒有詢問，到「設定 → 隱私權與安全性 → 定位服務 → Safari 網站」選「使用 App 期間」。網站只會記住位置 1 小時。
+- **網路**：需要連網才能使用，沒有離線模式。
+- 用 `share.py` 的網址也能安裝來試用，但網址每次都不同，展示關閉後圖示就打不開了，試完請刪掉。
+
+圖示由 `tools/make_icons.py` 產生。修改圖案後，執行 `.venv\Scripts\python tools/make_icons.py` 重新產生。
+
 ## 事前準備
 
 開始之前，請先安裝下面兩個工具：
@@ -101,28 +123,6 @@ winget install Cloudflare.cloudflared
 - iPhone 要先在「設定 → 隱私權與安全性 → 定位服務 → Safari 網站」選「使用 App 期間」；Android 要開手機的定位。
 - 開不了通道時，cloudflared 的完整紀錄在 `instance/share-cloudflared.log`。如果紀錄說不支援 quick tunnel，可能是使用者資料夾裡有 `.cloudflared\config.yaml`，先暫時把它改名再試。
 - `share.bat` 和 `stop_share.bat` 只能在 Windows 使用。macOS / Linux 請執行 `.venv/bin/python share.py`，關閉用 `.venv/bin/python share.py stop`。
-
-## 安裝到 iPhone
-
-網站可以加到 iPhone 主畫面，像 App 一樣有自己的圖示、用全螢幕開啟。不用經過 App Store，也不用 Apple 開發者帳號。網站要先放在固定的 HTTPS 網址上，請看下面的「部署到 PythonAnywhere」。
-
-用 iPhone 相機掃描 QR code，或直接打開 <https://ianlan.pythonanywhere.com>：
-
-<img src="docs/food-map-qrcode.png" alt="美食地圖網站的 QR code" width="240">
-
-1. 在 iPhone 用 **Safari** 打開上面的網址。
-2. 點「分享」，再選「加入主畫面」（Add to Home Screen）。
-3. 如果有「以網頁 App 打開」（Open as Web App），保持開啟，再點「加入」。
-4. 從主畫面打開「美食地圖」並登入。
-
-- **更新**：App 直接讀取網站，網站更新後重新打開就是新版。只有改了名稱或圖示時才要刪掉重裝。
-- **移除**：長按圖示，選擇刪除。帳號和餐廳存在伺服器上，不會消失。
-- **登入**：登入會保留到最後一次使用後的 31 天，電腦的瀏覽器也一樣。用共用電腦時，離開前請按「登出」。
-- **定位**：第一次使用時選「允許」。如果沒有詢問，到「設定 → 隱私權與安全性 → 定位服務 → Safari 網站」選「使用 App 期間」。網站只會記住位置 1 小時。
-- **網路**：需要連網才能使用，沒有離線模式。
-- 用 `share.py` 的網址也能安裝來試用，但網址每次都不同，展示關閉後圖示就打不開了，試完請刪掉。
-
-圖示由 `tools/make_icons.py` 產生。修改圖案後，執行 `.venv\Scripts\python tools/make_icons.py` 重新產生。
 
 ## 部署到 PythonAnywhere
 
