@@ -98,15 +98,14 @@ class AuthTestCase(unittest.TestCase):
 
         self.assertEqual(response.request.path, "/login")
 
-    def test_session_ends_with_browser(self):
+    def test_login_is_kept_after_the_browser_closes(self):
         self.post("/register")
         response = self.client.post(
             "/login", data={"username": "alice", "password": "pw"}
         )
 
         cookie = response.headers["Set-Cookie"].lower()
-        self.assertNotIn("expires", cookie)
-        self.assertNotIn("max-age", cookie)
+        self.assertIn("expires=", cookie)
 
     def test_session_for_missing_user_is_rejected(self):
         self.post("/register")

@@ -13,6 +13,7 @@ from .demo import seed_demo
 from .location import bp as location_bp
 from .main import bp as main_bp
 from .models import db
+from .pwa import bp as pwa_bp
 from .users import MAX_UPLOAD_MB
 from .users import bp as users_bp
 from .restaurants import bp as restaurants_bp
@@ -82,6 +83,7 @@ def create_app(test_config=None):
     app.register_blueprint(auth_bp)
     app.register_blueprint(location_bp)
     app.register_blueprint(main_bp)
+    app.register_blueprint(pwa_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(restaurants_bp)
     app.register_blueprint(social_bp)
