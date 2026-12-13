@@ -1,5 +1,5 @@
 @echo off
-rem Start the demo server and Cloudflare tunnel (see share.py and README.md).
+rem Start the demo server and Cloudflare tunnel (see share.py and DEMO.md).
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
   echo Cannot find .venv\Scripts\python.exe - follow the install steps in README.md first.

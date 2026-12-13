@@ -5,7 +5,7 @@
                                            (or double-click stop_share.bat)
 
 The demo uses instance/demo.db, so the normal instance/app.db is never exposed.
-See README.md, section 「用手機或其他電腦展示」.
+See DEMO.md, section 「用手機或其他電腦展示」.
 """
 
 import collections
