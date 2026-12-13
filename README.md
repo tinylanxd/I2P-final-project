@@ -106,7 +106,7 @@ winget install Cloudflare.cloudflared
 
 網站可以加到 iPhone 主畫面，像 App 一樣有自己的圖示、用全螢幕開啟。不用經過 App Store，也不用 Apple 開發者帳號。網站要先放在固定的 HTTPS 網址上，請看下面的「部署到 PythonAnywhere」。
 
-1. 在 iPhone 用 **Safari** 打開網站，例如 `https://你的帳號.pythonanywhere.com`。
+1. 在 iPhone 用 **Safari** 打開網站，例如 `https://ianlan.pythonanywhere.com`。
 2. 點「分享」，再選「加入主畫面」（Add to Home Screen）。
 3. 如果有「以網頁 App 打開」（Open as Web App），保持開啟，再點「加入」。
 4. 從主畫面打開「美食地圖」並登入。
@@ -122,7 +122,7 @@ winget install Cloudflare.cloudflared
 
 ## 部署到 PythonAnywhere
 
-[PythonAnywhere](https://www.pythonanywhere.com/) 的免費帳號可以把網站放在固定網址 `https://你的帳號.pythonanywhere.com`，電腦關機也能使用。下面的 `你的帳號` 都要換成自己的帳號名稱。
+[PythonAnywhere](https://www.pythonanywhere.com/) 的免費帳號可以把網站放在固定網址 `https://ianlan.pythonanywhere.com`，電腦關機也能使用。下面以帳號 `ianlan` 為例；如果用別的帳號，請把 `ianlan` 換成自己的帳號名稱。
 
 ### 第一次部署
 
@@ -139,20 +139,20 @@ winget install Cloudflare.cloudflared
 
    最後一行應該顯示 `OK`。這裡只跑一部分測試，因為免費帳號的 console 每天只有 100 秒 CPU 時間。
 3. 到 **Web** 分頁，按 **Add a new web app**，選 **Manual configuration** 和 **Python 3.13**。
-4. 在 **Virtualenv** 填入 `/home/你的帳號/.virtualenvs/food-map`。
+4. 在 **Virtualenv** 填入 `/home/ianlan/.virtualenvs/food-map`。
 5. 打開 **WSGI configuration file**，把內容全部換成：
 
    ```python
    import sys
 
-   path = "/home/你的帳號/I2P-final-project"
+   path = "/home/ianlan/I2P-final-project"
    if path not in sys.path:
        sys.path.insert(0, path)
 
    from run import app as application
    ```
 
-6. 在 **Static files** 新增一筆：URL 填 `/static/`，Directory 填 `/home/你的帳號/I2P-final-project/app/static`。
+6. 在 **Static files** 新增一筆：URL 填 `/static/`，Directory 填 `/home/ianlan/I2P-final-project/app/static`。
 7. 打開 **Force HTTPS**，再按最上面的 **Reload**。
 8. 打開網址，註冊一個帳號並登入，確認可以使用。
 
