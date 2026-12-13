@@ -1,30 +1,36 @@
 /* ================================================================
-   設計變數：簡約質感風格，黑白灰為主、墨綠點綴。
+   設計變數：簡約質感風格，黑白灰為主、深藏青點綴。
    顏色、圓角、陰影都集中在這裡，改這裡就能調整整站風格。
+   色票來源（2026-12-05 查詢）：
+   - 黑白灰：Tailwind CSS v3 的 stone 色階
+     https://v3.tailwindcss.com/docs/customizing-colors
+   - 藏青、淡藍、古金：Radix Colors 的 indigo12、indigo3、indigo6、gold11
+     https://github.com/radix-ui/colors/blob/main/src/light.ts
    ================================================================ */
 :root {
-  --bg: #f7f6f2;          /* 米白背景 */
+  --bg: #fafaf9;          /* 背景（stone-50） */
   --surface: #ffffff;     /* 卡片、輸入框 */
   --subtle: #f1f0eb;      /* 次要底色：標籤、表頭 */
-  --ink: #1c1917;         /* 主要文字、主要按鈕 */
+  --ink: #1c1917;         /* 主要文字、主要按鈕（stone-900） */
   --ink-hover: #3a3633;
-  --ink-soft: #57534e;    /* 次要文字 */
-  --muted: #8a8580;       /* 註解文字 */
-  --line: #e4e2dc;        /* 細框線 */
+  --ink-soft: #57534e;    /* 次要文字（stone-600） */
+  --muted: #78716c;       /* 註解文字（stone-500，對比度 4.59:1） */
+  --line: #e7e5e4;        /* 細框線（stone-200） */
   --line-strong: #cfccc4;
-  --accent: #2f5d50;      /* 墨綠點綴 */
-  --accent-hover: #23473d;
-  --accent-soft: #e6eeeb;
-  --star: #b08d3c;        /* 低彩度金色，只用在星星 */
+  --accent: #1f2d5c;      /* 深藏青點綴（Radix indigo12） */
+  --accent-hover: #3a5bc7;  /* 連結滑過時亮一點的藍（Radix indigo11） */
+  --accent-soft: #edf2fe; /* 淡藍底色（Radix indigo3） */
+  --accent-line: #c1d0ff; /* 淡藍框線（Radix indigo6） */
+  --star: #71624b;        /* 古金，只用在星星（Radix gold11） */
   --danger: #9b2c2c;
   --danger-soft: #f6e7e5;
-  --success: #2f5d50;
-  --success-soft: #e6eeeb;
+  --success: #1f2d5c;
+  --success-soft: #edf2fe;
   --radius-sm: 6px;
   --radius: 10px;
   --shadow: 0 1px 2px rgb(28 25 23 / 4%);
   --shadow-hover: 0 4px 16px rgb(28 25 23 / 6%);
-  --ring: 0 0 0 3px rgb(47 93 80 / 18%);
+  --ring: 0 0 0 3px rgb(31 45 92 / 18%);
 }
 
 * {
@@ -319,13 +325,13 @@ button.small {
 }
 
 .message.success {
-  border-color: #cddcd6;
+  border-color: var(--accent-line);
   background: var(--success-soft);
   color: var(--success);
 }
 
 /* ================================================================
-   頂端導覽列（_nav.html）：細線分隔，選到的項目底下有一條墨綠底線
+   頂端導覽列（_nav.html）：細線分隔，選到的項目底下有一條藏青底線
    ================================================================ */
 .site-nav {
   display: flex;
@@ -353,7 +359,7 @@ button.small {
   text-decoration: none;
 }
 
-/* logo 前面的墨綠小方塊 */
+/* logo 前面的藏青小方塊 */
 .brand::before {
   content: "";
   display: inline-block;
@@ -759,7 +765,7 @@ form.inline {
   font-size: 1rem;
 }
 
-/* 抽中的餐廳：墨綠外框 */
+/* 抽中的餐廳：藏青外框 */
 .pick-result {
   max-width: 600px;
   margin: 0 auto 16px;
@@ -838,7 +844,7 @@ form.inline {
 }
 
 /* Many friends wrap onto several rows instead of one long column.
-   每個選項是一個細框的小方塊，勾選時框線和底色變成墨綠 */
+   每個選項是一個細框的小方塊，勾選時框線和底色變成藏青 */
 .friend-options {
   display: flex;
   flex-wrap: wrap;
