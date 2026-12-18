@@ -17,6 +17,7 @@
     {{ nav_button('＋ 新增餐廳', url_for('restaurants.new'), here == 'restaurants.new') }}
     {# On the list page, draw from the scope being viewed. #}
     {{ nav_button('🎲 隨機抽一間', url_for('restaurants.pick', scope=list_scope), here == 'restaurants.pick') }}
+    {{ nav_button('📍 附近餐廳', url_for('nearby.page'), here == 'nearby.page') }}
   </nav>
   <div class="nav-user">
     <a href="{{ url_for('users.profile', user_id=g.user.id) }}">我的個人頁</a>

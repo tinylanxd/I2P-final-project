@@ -12,6 +12,7 @@ from .auth import bp as auth_bp
 from .demo import seed_demo
 from .location import bp as location_bp
 from .main import bp as main_bp
+from .nearby import bp as nearby_bp
 from .models import db
 from .users import MAX_UPLOAD_MB
 from .users import bp as users_bp
@@ -83,6 +84,7 @@ def create_app(test_config=None):
     app.register_blueprint(main_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(restaurants_bp)
+    app.register_blueprint(nearby_bp)
     app.cli.add_command(seed_demo)
 
     @app.errorhandler(CSRFError)
