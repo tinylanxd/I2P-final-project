@@ -69,7 +69,9 @@
       cards.shift();
       card.remove();
       status.textContent = direction === 'dislike' ? '之後不會再推薦這間'
-        : result.saved ? '已加入我的餐廳' : '已在你的餐廳清單中';
+        : result.saved ? '已加入我的餐廳'
+        : result.friends_only ? '好友限定的餐廳不能存成副本，已放進我的收藏'
+        : '已在你的餐廳清單中';
       show();
     } else {
       place(card, 0); // slide back

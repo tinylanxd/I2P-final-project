@@ -4,7 +4,7 @@ import unittest
 from sqlalchemy.exc import IntegrityError
 
 from app import create_app
-from app.models import Dislike, Restaurant, User, db
+from app.models import Dislike, Favorite, Friendship, Restaurant, User, db
 
 
 class SwipeTestCase(unittest.TestCase):
@@ -49,6 +49,13 @@ class SwipeTestCase(unittest.TestCase):
     def home(self, client):
         return client.get("/home").get_data(as_text=True)
 
+    def make_friends(self):
+        with self.app.app_context():
+            alice_id = db.session.scalar(db.select(User.id).filter_by(username="alice"))
+            bob_id = db.session.scalar(db.select(User.id).filter_by(username="bob"))
+            db.session.add(Friendship.of(alice_id, bob_id))
+            db.session.commit()
+
     # ---- like (swipe right) ----
 
     def test_like_saves_a_private_copy_of_a_public_restaurant(self):
@@ -58,7 +65,7 @@ class SwipeTestCase(unittest.TestCase):
         response = self.swipe(self.alice, "公開店")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.get_json(), {"ok": True, "saved": True})
+        self.assertEqual(response.get_json(), {"ok": True, "saved": True, "friends_only": False})
         with self.app.app_context():
             copy = db.session.scalar(db.select(Restaurant).filter_by(source_id=source_id))
             self.assertEqual(copy.owner.username, "alice")
@@ -72,7 +79,7 @@ class SwipeTestCase(unittest.TestCase):
         self.swipe(self.alice, "公開店")
         response = self.swipe(self.alice, "公開店")
 
-        self.assertEqual(response.get_json(), {"ok": True, "saved": False})
+        self.assertEqual(response.get_json(), {"ok": True, "saved": False, "friends_only": False})
         self.assertEqual(self.count(Restaurant, source_id=source_id), 1)
 
     def test_like_of_own_restaurant_changes_nothing(self):
@@ -80,8 +87,40 @@ class SwipeTestCase(unittest.TestCase):
 
         response = self.swipe(self.alice, "我的店")
 
-        self.assertEqual(response.get_json(), {"ok": True, "saved": False})
+        self.assertEqual(response.get_json(), {"ok": True, "saved": False, "friends_only": False})
         self.assertEqual(self.count(Restaurant), 1)
+
+    def test_like_of_a_friends_only_restaurant_adds_a_favorite_not_a_copy(self):
+        self.make_friends()
+        self.add(self.bob, "好友店", visibility="friends")
+        source_id = self.restaurant("好友店").id
+
+        response = self.swipe(self.alice, "好友店")
+        self.swipe(self.alice, "好友店")
+
+        self.assertEqual(
+            response.get_json(), {"ok": True, "saved": False, "friends_only": True}
+        )
+        self.assertEqual(self.count(Restaurant, source_id=source_id), 0)
+        self.assertEqual(self.count(Favorite, restaurant_id=source_id), 1)
+
+    def test_a_friends_only_restaurant_cannot_be_swiped_by_a_stranger(self):
+        self.add(self.bob, "好友店", visibility="friends")
+
+        for direction in ["like", "dislike"]:
+            with self.subTest(direction=direction):
+                self.assertEqual(self.swipe(self.alice, "好友店", direction).status_code, 404)
+        self.assertEqual(self.count(Favorite), 0)
+        self.assertEqual(self.count(Dislike), 0)
+
+    def test_dislike_hides_a_friends_only_restaurant_from_home(self):
+        self.make_friends()
+        self.add(self.bob, "好友店", visibility="friends")
+        self.assertIn("好友店", self.home(self.alice))
+
+        self.swipe(self.alice, "好友店", "dislike")
+
+        self.assertNotIn("好友店", self.home(self.alice))
 
     # ---- dislike (swipe left) ----
 

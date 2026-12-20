@@ -5,7 +5,7 @@ from flask import Blueprint, redirect, render_template, session, url_for
 from .auth import login_required
 from .models import Restaurant, db
 from .picker import weighted_sample
-from .restaurants import disliked_ids, rating_stats, saved_source_ids
+from .restaurants import disliked_ids, rating_stats, saved_source_ids, visible_to
 
 bp = Blueprint("main", __name__)
 
@@ -18,7 +18,8 @@ def recommend(me):
     """Pick restaurants for the home page. Returns (picks, rating stats).
 
     Up to half come from the user's own restaurants and the rest from other
-    people's public ones; when one side has too few, the other fills the gap.
+    people's ones the user may see (public, or friends-only from a friend);
+    when one side has too few, the other fills the gap.
     The higher a restaurant's average rating, the more likely it is picked.
     Restaurants the user swiped away (disliked) are never picked.
     """
@@ -29,26 +30,28 @@ def recommend(me):
             Restaurant.id.not_in(disliked),
         )
     ).all()
-    public = db.session.scalars(
+    # Other people's restaurants the user may see: public ones, plus
+    # friends-only ones from friends.
+    others = db.session.scalars(
         db.select(Restaurant).where(
-            Restaurant.is_public.is_(True),
-            # The user's own public restaurants are already in `mine`,
+            visible_to(me),
+            # The user's own restaurants are already in `mine`,
             Restaurant.user_id != me,
             # and so are the private copies they saved of public ones.
             Restaurant.id.not_in(saved_source_ids(me)),
             Restaurant.id.not_in(disliked),
         )
     ).all()
-    stats = rating_stats([r.id for r in mine + public])
+    stats = rating_stats([r.id for r in mine + others])
 
     def weight(restaurant):
         average = stats[restaurant.id][0] if restaurant.id in stats else UNRATED_STARS
         # Squared, so a 5-star restaurant is clearly more likely than a 3-star one.
         return average**2
 
-    mine_count = min(len(mine), max(HOME_PICKS // 2, HOME_PICKS - len(public)))
+    mine_count = min(len(mine), max(HOME_PICKS // 2, HOME_PICKS - len(others)))
     picks = weighted_sample(mine, weight, mine_count)
-    picks += weighted_sample(public, weight, HOME_PICKS - len(picks))
+    picks += weighted_sample(others, weight, HOME_PICKS - len(picks))
     random.shuffle(picks)
     return picks, stats
 

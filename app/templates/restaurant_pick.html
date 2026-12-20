@@ -1,18 +1,36 @@
 {% extends "base.html" %}
-{% from "_macros.html" import rating, map_link, price_tag %}
+{% from "_macros.html" import rating, map_link, price_tag, friend_checkboxes %}
 {% block title %}隨機抽一間{% endblock %}
 {% block content %}
-<div class="page">
+<div class="page narrow">
   <form class="card wide pick-form" method="get" action="{{ url_for('restaurants.pick') }}" id="pick-form">
     <h1>🎲 隨機抽一間</h1>
     {# Hidden, not the button's value: form.submit() in the script below does not send the button. #}
     <input type="hidden" name="draw" value="1">
-    {% if result %}<input type="hidden" name="last" value="{{ result.restaurant.id }}">{% endif %}
+    {% for item in results %}<input type="hidden" name="last" value="{{ item.restaurant.id }}">{% endfor %}
 
     <label>從哪裡抽
-      <select name="scope">
+      <select name="scope" data-friend-picker="friend-picker">
         {% for value, label in scope_labels.items() %}
         <option value="{{ value }}" {% if scope == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    {# Only shown for "和好友一起". The server decides for the first view;
+       friend_picker.js shows or hides it when the select changes. #}
+    <div id="friend-picker" {% if scope != 'friends' %}hidden{% endif %}>
+      {% if friends %}
+      {{ friend_checkboxes(friends, chosen_ids, '和哪些好友一起抽') }}
+      {% else %}
+      <p class="meta">你還沒有好友（對方同意好友邀請後才算好友），目前只會從你自己的餐廳抽</p>
+      {% endif %}
+    </div>
+
+    <label>抽幾間
+      <select name="count">
+        {% for n in count_options %}
+        <option value="{{ n }}" {% if pick_count == n %}selected{% endif %}>{{ n }} 間</option>
         {% endfor %}
       </select>
     </label>
@@ -39,16 +57,21 @@
     </fieldset>
 
     <p class="meta">沒有座標或沒有設定價位的餐廳也可能被抽到，結果會註明。</p>
-    <button id="pick-button">{{ '🎲 再抽一次' if result else '🎲 抽一間' }}</button>
+    <button id="pick-button">{{ '🎲 再抽一次' if results else '🎲 開始抽' }}</button>
     <p class="meta" id="pick-status" aria-live="polite"></p>
   </form>
 
+  {% if scope == 'friends' and drawn and friends and not chosen_ids %}
+  <p class="meta">沒有勾選好友，這次只從你自己的餐廳抽</p>
+  {% endif %}
   {% if error %}
   <p class="message error" role="alert">{{ error }}</p>
-  {% elif result %}
+  {% elif results %}
+  <p class="meta">符合條件的餐廳共 {{ count }} 間，這次抽到 {{ results|length }} 間{% if results|length < pick_count %}（你想抽 {{ pick_count }} 間，但符合條件的只有這些）{% endif %}：</p>
+  {% for result in results %}
   {% set r = result.restaurant %}
   <article class="item pick-result">
-    <p class="meta">符合條件的餐廳共 {{ count }} 間，這次抽到：</p>
+    {% if results|length > 1 %}<p class="meta">第 {{ loop.index }} 間</p>{% endif %}
     <div class="item-head">
       <h2><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}">{{ r.name }}</a></h2>
       {% if r.category %}<span class="tag">{{ r.category }}</span>{% endif %}
@@ -58,14 +81,17 @@
     {% if result.distance %}<p>🚶 距離{{ result.distance }}</p>{% endif %}
     {% if result.unknown_distance %}<p class="meta">沒有座標，無法確認距離</p>{% endif %}
     {% if result.unknown_price %}<p class="meta">未設定價位</p>{% endif %}
+    <p class="meta">{{ '我的餐廳' if r.user_id == me else '分享者：' ~ r.owner.username }}</p>
     {% if r.address %}<p>📍 {{ r.address }}</p>{% endif %}
     {% if r.address or r.latitude is not none %}<p>{{ map_link(r) }}</p>{% endif %}
   </article>
+  {% endfor %}
   {% elif drawn %}
   <p class="empty">沒有符合條件的餐廳</p>
   {% endif %}
 </div>
 
+<script src="{{ url_for('static', filename='friend_picker.js') }}" defer></script>
 <script>
 (function () {
   var form = document.getElementById('pick-form');
