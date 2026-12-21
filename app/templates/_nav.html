@@ -22,6 +22,7 @@
     {{ nav_button('＋ 新增餐廳', url_for('restaurants.new'), here == 'restaurants.new') }}
     {# On the list page, draw from the scope being viewed. #}
     {{ nav_button('🎲 隨機抽一間', url_for('restaurants.pick', scope=list_scope, friend=list_friends), here == 'restaurants.pick') }}
+    {{ nav_button('📍 附近餐廳', url_for('nearby.page'), here == 'nearby.page') }}
     {# One COUNT query per page: friend requests waiting for this user. #}
     {{ nav_button('👥 好友', url_for('social.friends'), here == 'social.friends', received_request_count(g.user.id)) }}
   </nav>

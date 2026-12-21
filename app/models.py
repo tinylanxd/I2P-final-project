@@ -69,6 +69,7 @@ class Restaurant(db.Model):
         order_by="Review.id",
     )
     favorites = db.relationship("Favorite", cascade="all, delete-orphan")
+    dislikes = db.relationship("Dislike", cascade="all, delete-orphan")
 
     @property
     def visibility(self):
@@ -117,6 +118,21 @@ class Review(db.Model):
 
 class Favorite(db.Model):
     """A restaurant a user bookmarked (their own or someone else's public one)."""
+
+    __table_args__ = (db.UniqueConstraint("user_id", "restaurant_id"),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    restaurant_id = db.Column(
+        db.Integer, db.ForeignKey("restaurant.id"), nullable=False
+    )
+
+
+class Dislike(db.Model):
+    """A restaurant a user swiped away on the home page.
+
+    It is not recommended to that user again; the restaurant itself is untouched.
+    """
 
     __table_args__ = (db.UniqueConstraint("user_id", "restaurant_id"),)
 

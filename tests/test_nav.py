@@ -12,6 +12,7 @@ NAV_LINKS = [
     'href="/restaurants/?scope=favorites"',
     'href="/restaurants/new"',
     'href="/restaurants/pick',
+    'href="/nearby/"',
     'href="/users/1"',
     'action="/logout"',
 ]
@@ -24,6 +25,7 @@ LOGGED_IN_PAGES = [
     "/restaurants/1",
     "/restaurants/1/edit",
     "/restaurants/pick",
+    "/nearby/",
     "/users/1",
     "/users/2",
     "/settings",
@@ -104,6 +106,7 @@ class NavTestCase(unittest.TestCase):
             ("/restaurants/new", ["＋ 新增餐廳"]),
             ("/restaurants/pick", ["🎲 隨機抽一間"]),
             ("/restaurants/pick?scope=public", ["🎲 隨機抽一間"]),
+            ("/nearby/", ["📍 附近餐廳"]),
             ("/restaurants/1", []),
             ("/restaurants/1/edit", []),
             ("/users/1", []),

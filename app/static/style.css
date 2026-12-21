@@ -799,6 +799,67 @@ form.inline {
   margin: 0;
 }
 
+/* ---- home page swipe deck (static/swipe.js) ---- */
+.swipe-deck {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.swipe-card {
+  position: relative;
+  /* Let the page scroll up and down; sideways drags belong to the script. */
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.swipe-card.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+
+.swipe-hint {
+  position: absolute;
+  top: 14px;
+  z-index: 1;
+  padding: 4px 12px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swipe-hint.like {
+  right: 14px;
+  color: var(--success);
+}
+
+.swipe-hint.dislike {
+  left: 14px;
+  color: var(--danger);
+}
+
+.swipe-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.swipe-status {
+  min-height: 1.4em;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-card {
+    transition: none;
+  }
+}
+
 .avatar.small {
   width: 42px;
   height: 42px;
