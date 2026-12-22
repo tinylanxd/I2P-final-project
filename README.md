@@ -106,6 +106,17 @@ pip install -r requirements.txt
 - 網站是公開的，知道網址的人都能註冊。**不要在上面執行 `seed-demo`**，因為範例帳號的密碼寫在 [DEMO.md](DEMO.md) 裡。
 - 網站有自己的資料庫 `instance/app.db`，一開始是空的，不會有你電腦上的帳號和餐廳。更新前可以到 **Files** 分頁下載一份備份。
 
+## 切換語言（中文／英文）
+
+登入後按頂端導覽列的「English」（手機在「☰ 選單」裡），登入和註冊頁則在右上角。再按「中文」就會切換回來。預設是中文，選擇會存在瀏覽器的 cookie 一年。使用者自己輸入的內容（例如餐廳名稱、評價）不會翻譯。
+
+新增或修改介面文字時：
+
+1. 用 `t()` 包住中文，例如模板寫 `{{ t('首頁') }}`，Python 寫 `t("已刪除好友 {name}", name=...)`，JavaScript 寫 `t('搜尋中…')`。
+2. 在 `app/translations.py` 加上英文。JavaScript 用到的文字放在 `SCRIPT_ENGLISH`，其他放在 `ENGLISH`。
+
+漏掉翻譯時，畫面會顯示中文，`tests/test_language.py` 也會失敗。
+
 ## 測試
 
 ```

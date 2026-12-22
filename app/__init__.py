@@ -10,6 +10,8 @@ from werkzeug.exceptions import RequestEntityTooLarge
 
 from .auth import bp as auth_bp
 from .demo import seed_demo
+from .i18n import bp as language_bp
+from .i18n import t
 from .location import bp as location_bp
 from .main import bp as main_bp
 from .nearby import bp as nearby_bp
@@ -82,6 +84,7 @@ def create_app(test_config=None):
     db.init_app(app)
     csrf.init_app(app)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(language_bp)
     app.register_blueprint(location_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(pwa_bp)
@@ -93,13 +96,13 @@ def create_app(test_config=None):
 
     @app.errorhandler(CSRFError)
     def handle_csrf_error(error):
-        flash("頁面已過期，請再試一次", "error")
+        flash(t("頁面已過期，請再試一次"), "error")
         return redirect(url_for("main.index"))
 
     @app.errorhandler(RequestEntityTooLarge)
     def handle_too_large(error):
         # Only the avatar form uploads files, so send the user back there.
-        flash(f"圖片不能超過 {MAX_UPLOAD_MB} MB", "error")
+        flash(t("圖片不能超過 {size} MB", size=MAX_UPLOAD_MB), "error")
         return redirect(url_for("users.settings"))
 
     with app.app_context():

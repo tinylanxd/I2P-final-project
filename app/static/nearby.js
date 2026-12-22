@@ -56,17 +56,18 @@
       title.appendChild(link);
       head.appendChild(title);
       if (r.category) head.appendChild(el('span', 'tag', r.category));
-      if (r.open_now === true) head.appendChild(el('span', 'badge', '營業中'));
-      else head.appendChild(el('span', 'meta', r.open_now === false ? '已打烊' : '營業時間未知'));
+      if (r.open_now === true) head.appendChild(el('span', 'badge', t('營業中')));
+      else head.appendChild(el('span', 'meta', r.open_now === false ? t('已打烊') : t('營業時間未知')));
       card.appendChild(head);
 
-      card.appendChild(el('p', '', '🚶 距離' + r.distance_text));
+      card.appendChild(el('p', '', t('🚶 距離{distance}', { distance: r.distance_text })));
       if (r.address) card.appendChild(el('p', '', '📍 ' + r.address));
       card.appendChild(el('p', 'meta',
-        '經緯度：' + Number(r.latitude).toFixed(5) + ', ' + Number(r.longitude).toFixed(5)));
+        t('經緯度：{lat}, {lng}', {
+          lat: Number(r.latitude).toFixed(5), lng: Number(r.longitude).toFixed(5) })));
 
       var actions = el('div', 'actions');
-      var add = el('button', '', r.already_added ? '已在我的清單中' : '＋ 加入我的餐廳');
+      var add = el('button', '', r.already_added ? t('已在我的清單中') : t('＋ 加入我的餐廳'));
       add.type = 'button';
       add.disabled = !!r.already_added;
       add.addEventListener('click', function () { addToMine(r, add); });
@@ -98,11 +99,13 @@
       var data = await readJson(response);
       if (!data || data.ok !== true) throw new Error('add failed');
       r.already_added = true; // so a later redraw keeps the button disabled
-      addButton.textContent = data.added ? '已加入我的餐廳' : '已在我的清單中';
-      setStatus(data.added ? '已加入「' + r.name + '」' : '「' + r.name + '」已經在你的清單中');
+      addButton.textContent = data.added ? t('已加入我的餐廳') : t('已在我的清單中');
+      setStatus(data.added
+        ? t('已加入「{name}」', { name: r.name })
+        : t('「{name}」已經在你的清單中', { name: r.name }));
     } catch (error) {
       addButton.disabled = false;
-      setStatus('加入失敗，請再試一次（如果一直失敗，請重新整理頁面）', true);
+      setStatus(t('加入失敗，請再試一次（如果一直失敗，請重新整理頁面）'), true);
     }
   }
 
@@ -115,25 +118,26 @@
     renderList(shown);
     var km = radiusM / 1000;
     if (!found.length) {
-      setStatus('半徑 ' + km + ' 公里內沒有找到餐廳');
+      setStatus(t('半徑 {km} 公里內沒有找到餐廳', { km: km }));
     } else if (!shown.length) {
-      setStatus('找到 ' + found.length + ' 間餐廳，但沒有確定營業中的（很多店家沒有填營業時間）');
+      setStatus(t('找到 {n} 間餐廳，但沒有確定營業中的（很多店家沒有填營業時間）', { n: found.length }));
     } else if (openNow.checked) {
-      setStatus('營業中的餐廳 ' + shown.length + ' 間（半徑 ' + km + ' 公里內共找到 ' + found.length + ' 間）');
+      setStatus(t('營業中的餐廳 {shown} 間（半徑 {km} 公里內共找到 {total} 間）',
+        { shown: shown.length, km: km, total: found.length }));
     } else {
-      setStatus('找到 ' + found.length + ' 間餐廳（半徑 ' + km + ' 公里內）');
+      setStatus(t('找到 {n} 間餐廳（半徑 {km} 公里內）', { n: found.length, km: km }));
     }
   }
 
   // Search with the position already saved in the session.
   async function load() {
     button.disabled = true;
-    setStatus('搜尋中…');
+    setStatus(t('搜尋中…'));
     try {
       var response = await fetch(root.dataset.searchUrl, { credentials: 'same-origin' });
       var data = await readJson(response);
-      if (!data) throw userError('請重新整理頁面，或重新登入後再試');
-      if (!response.ok) throw userError(data.error || '搜尋失敗，請稍後再試');
+      if (!data) throw userError(t('請重新整理頁面，或重新登入後再試'));
+      if (!response.ok) throw userError(data.error || t('搜尋失敗，請稍後再試'));
       found = data.restaurants;
       radiusM = data.radius_m;
       show();
@@ -141,7 +145,7 @@
       found = [];
       searched = false; // ticking the box has nothing to redraw until a search works
       list.replaceChildren();
-      setStatus(error.forUser ? error.message : '搜尋失敗，請檢查網路後再試', true);
+      setStatus(error.forUser ? error.message : t('搜尋失敗，請檢查網路後再試'), true);
     } finally {
       button.disabled = false;
     }
@@ -150,12 +154,12 @@
   button.addEventListener('click', async function () {
     button.disabled = true;
     list.replaceChildren();
-    setStatus('定位中…');
+    setStatus(t('定位中…'));
     // location.js saves the position in the session, or clears it when it fails.
     var location = typeof requestUserLocation === 'function' ? await requestUserLocation() : null;
     if (!location) {
       button.disabled = false;
-      setStatus('無法取得你的位置：請允許瀏覽器定位後再試一次', true);
+      setStatus(t('無法取得你的位置：請允許瀏覽器定位後再試一次'), true);
       return;
     }
     searched = true;

@@ -1,42 +1,42 @@
 {% extends "base.html" %}
 {% from "_macros.html" import summary %}
-{% block title %}首頁{% endblock %}
+{% block title %}{{ t('首頁') }}{% endblock %}
 {% block content %}
 <div class="page">
   <div class="home-head">
     <div>
-      <h1>今天吃什麼？</h1>
-      <p>從你的餐廳、好友和公用餐廳隨機推薦，評分越高越容易出現</p>
+      <h1>{{ t('今天吃什麼？') }}</h1>
+      <p>{{ t('從你的餐廳、好友和公用餐廳隨機推薦，評分越高越容易出現') }}</p>
     </div>
     {% if restaurants %}
-    <a class="button secondary" href="{{ url_for('main.home') }}">🔄 換一批</a>
+    <a class="button secondary" href="{{ url_for('main.home') }}">{{ t('🔄 換一批') }}</a>
     {% endif %}
   </div>
 
   {% if restaurants %}
   {# Without JavaScript this is a plain list of cards. static/swipe.js shows one card at a time. #}
-  <section class="swipe-deck" id="swipe-deck" aria-label="推薦餐廳">
-    <p class="meta">右滑（或按 ♥）加入我的餐廳，左滑（或按 ✕）之後不再推薦。好友限定的餐廳不能存成副本，右滑會改成加入收藏。<span id="swipe-left"></span></p>
+  <section class="swipe-deck" id="swipe-deck" aria-label="{{ t('推薦餐廳') }}">
+    <p class="meta">{{ t('右滑（或按 ♥）加入我的餐廳，左滑（或按 ✕）之後不再推薦。好友限定的餐廳不能存成副本，右滑會改成加入收藏。') }}<span id="swipe-left"></span></p>
     {% for r in restaurants %}
     {# The article keeps the plain class "item" that tests/test_home.py looks for; the wrapper carries the swipe. #}
     <div class="swipe-card" data-swipe-url="{{ url_for('restaurants.swipe', restaurant_id=r.id) }}">
-      <span class="swipe-hint like" aria-hidden="true">♥ 喜歡</span>
-      <span class="swipe-hint dislike" aria-hidden="true">✕ 不喜歡</span>
+      <span class="swipe-hint like" aria-hidden="true">{{ t('♥ 喜歡') }}</span>
+      <span class="swipe-hint dislike" aria-hidden="true">{{ t('✕ 不喜歡') }}</span>
       <article class="item">
-        {{ summary(r, me, stats.get(r.id), '我的餐廳' if r.user_id == me else ('公用餐廳' if r.is_public else '好友的餐廳')) }}
+        {{ summary(r, me, stats.get(r.id), t('我的餐廳') if r.user_id == me else (t('公用餐廳') if r.is_public else t('好友的餐廳'))) }}
       </article>
     </div>
     {% endfor %}
     <div class="swipe-buttons" id="swipe-buttons" hidden>
-      <button type="button" class="secondary" id="swipe-dislike">✕ 不喜歡</button>
-      <button type="button" id="swipe-like">♥ 喜歡</button>
+      <button type="button" class="secondary" id="swipe-dislike">{{ t('✕ 不喜歡') }}</button>
+      <button type="button" id="swipe-like">{{ t('♥ 喜歡') }}</button>
     </div>
     <p class="meta swipe-status" id="swipe-status" role="status" aria-live="polite"></p>
-    <p class="empty" id="swipe-done" hidden>這一批看完了，按上方「換一批」看更多餐廳</p>
+    <p class="empty" id="swipe-done" hidden>{{ t('這一批看完了，按上方「換一批」看更多餐廳') }}</p>
   </section>
   <script src="{{ url_for('static', filename='swipe.js') }}" defer></script>
   {% else %}
-  <p class="empty">還沒有可以推薦的餐廳。按上方「＋ 新增餐廳」，或到「公用餐廳」看看</p>
+  <p class="empty">{{ t('還沒有可以推薦的餐廳。按上方「＋ 新增餐廳」，或到「公用餐廳」看看') }}</p>
   {% endif %}
 </div>
 {% endblock %}

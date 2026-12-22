@@ -1,6 +1,7 @@
 """Search for restaurants near a point on OpenStreetMap (Overpass API).
 
-No Flask here, and no packages beyond the standard library. Every result is a
+No Flask views here, and no packages beyond the standard library except for
+translating the category and distance texts. Every result is a
 dict with: name, address, category, distance_m, distance_text, latitude,
 longitude, open_now (True = open, False = closed, None = no opening hours in
 OpenStreetMap, so we cannot tell) and osm_id.
@@ -13,6 +14,7 @@ from http.client import HTTPException
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+from .i18n import t
 from .picker import distance_m, format_distance
 
 # Public Overpass servers, tried in order. The main one is often busy, or limits
@@ -212,7 +214,7 @@ def search_nearby(lat, lon, radius_m=RADIUS_M, open_now_only=False, now=None):
                 "osm_id": f"{element.get('type', 'node')}/{element.get('id', '')}",
                 "name": name,
                 "address": _address(tags),
-                "category": AMENITIES.get(tags.get("amenity"), ""),
+                "category": t(AMENITIES.get(tags.get("amenity"), "")),
                 "distance_m": round(metres),
                 "distance_text": format_distance(metres),
                 "latitude": coordinates[0],

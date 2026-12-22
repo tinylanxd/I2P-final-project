@@ -13,6 +13,7 @@ from flask import (
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from .i18n import t
 from .models import User, db
 
 bp = Blueprint("auth", __name__)
@@ -41,15 +42,15 @@ def login_required(view):
 
 def validate_username(username):
     if not username:
-        return "請輸入用戶名"
+        return t("請輸入用戶名")
     if len(username) > MAX_USERNAME_LENGTH:
-        return f"用戶名不能超過 {MAX_USERNAME_LENGTH} 個字元"
+        return t("用戶名不能超過 {limit} 個字元", limit=MAX_USERNAME_LENGTH)
     return None
 
 
 def validate_password(password):
     if not password.strip():
-        return "請輸入密碼"
+        return t("請輸入密碼")
     return None
 
 
@@ -71,9 +72,9 @@ def register():
                 db.session.commit()
             except IntegrityError:
                 db.session.rollback()
-                error = "這個用戶名已被使用"
+                error = t("這個用戶名已被使用")
             else:
-                flash("註冊成功，請登入", "success")
+                flash(t("註冊成功，請登入"), "success")
                 return redirect(url_for("auth.login"))
 
         flash(error, "error")
@@ -96,7 +97,7 @@ def login():
             session.permanent = True
             return redirect(url_for("main.home"))
 
-        flash("用戶名或密碼錯誤", "error")
+        flash(t("用戶名或密碼錯誤"), "error")
 
     return render_template("login.html")
 

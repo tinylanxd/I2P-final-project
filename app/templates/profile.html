@@ -5,42 +5,43 @@
 {% block content %}
 {% if not g.user %}
 <nav class="top">
-  <a href="{{ url_for('auth.login') }}">登入</a>
+  {% include "_language.html" %}
+  <a href="{{ url_for('auth.login') }}">{{ t('登入') }}</a>
 </nav>
 {% endif %}
 <section class="card profile">
   {% if user.has_avatar %}
-    <img class="avatar" src="{{ url_for('users.avatar', user_id=user.id) }}" alt="頭像">
+    <img class="avatar" src="{{ url_for('users.avatar', user_id=user.id) }}" alt="{{ t('頭像') }}">
   {% else %}
     <span class="avatar" aria-hidden="true">{{ user.display_name[0] }}</span>
   {% endif %}
   <h1>{{ user.display_name }}</h1>
-  {% if user.nickname %}<p class="muted">用戶名：{{ user.username }}</p>{% endif %}
+  {% if user.nickname %}<p class="muted">{{ t('用戶名：{name}', name=user.username) }}</p>{% endif %}
   {% if user.bio %}<p class="bio">{{ user.bio }}</p>{% endif %}
-  <p class="friend-stats"><strong>{{ friend_count(user.id) }}</strong> 位好友</p>
+  <p class="friend-stats"><strong>{{ friend_count(user.id) }}</strong> {{ t('位好友', n=friend_count(user.id)) }}</p>
   {% if g.user and g.user.id != user.id %}
     {{ friend_buttons(user, friend_relation(g.user.id, user.id)) }}
   {% endif %}
   {% if g.user and g.user.id == user.id %}
-    <a href="{{ url_for('users.settings') }}">編輯個人資料</a>
+    <a href="{{ url_for('users.settings') }}">{{ t('編輯個人資料') }}</a>
   {% endif %}
 </section>
 
 <section class="page profile-restaurants">
-  <h2>{{ '我的餐廳' if me == user.id else user.display_name ~ ' 的餐廳' }}</h2>
+  <h2>{{ t('我的餐廳') if me == user.id else t('{name} 的餐廳', name=user.display_name) }}</h2>
   {% if me == user.id %}
-  <p class="meta">別人看你的個人頁時，只看得到公開的餐廳；好友還看得到好友可見的餐廳。</p>
+  <p class="meta">{{ t('別人看你的個人頁時，只看得到公開的餐廳；好友還看得到好友可見的餐廳。') }}</p>
   {% endif %}
   <div class="cards">
   {% for r in restaurants %}
   <article class="item">
     {# The owner sees every visibility; summary() already badges public and friends-only. #}
-    {{ summary(r, me, stats.get(r.id), '私人' if me == user.id and r.visibility == 'private' else '') }}
+    {{ summary(r, me, stats.get(r.id), t('私人') if me == user.id and r.visibility == 'private' else '') }}
   </article>
   {% else %}
   <p class="empty">
-    {% if me == user.id %}你還沒有新增餐廳
-    {% else %}目前沒有你看得到的餐廳{% endif %}
+    {% if me == user.id %}{{ t('你還沒有新增餐廳') }}
+    {% else %}{{ t('目前沒有你看得到的餐廳') }}{% endif %}
   </p>
   {% endfor %}
   </div>

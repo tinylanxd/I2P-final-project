@@ -23,18 +23,18 @@
 {%- if g.user and g.user.id != user.id -%}
 <span class="friend-actions">
   {% if relation == 'friend' %}
-  <span class="badge">好友</span>
-  {{ friend_form('social.unfriend', user, '刪除好友', next, 'secondary',
-       '確定要刪除好友嗎？刪除後你們就不再是好友，雙方都看不到彼此設成好友可見的餐廳。') }}
+  <span class="badge">{{ t('好友') }}</span>
+  {{ friend_form('social.unfriend', user, t('刪除好友'), next, 'secondary',
+       t('確定要刪除好友嗎？刪除後你們就不再是好友，雙方都看不到彼此設成好友可見的餐廳。')) }}
   {% elif relation == 'received' %}
-  <span class="tag">想加你為好友</span>
-  {{ friend_form('social.accept_request', user, '同意', next) }}
-  {{ friend_form('social.decline_request', user, '拒絕', next, 'secondary') }}
+  <span class="tag">{{ t('想加你為好友') }}</span>
+  {{ friend_form('social.accept_request', user, t('同意'), next) }}
+  {{ friend_form('social.decline_request', user, t('拒絕'), next, 'secondary') }}
   {% elif relation == 'sent' %}
-  <span class="meta">已送出邀請</span>
-  {{ friend_form('social.cancel_request', user, '取消邀請', next, 'secondary') }}
+  <span class="meta">{{ t('已送出邀請') }}</span>
+  {{ friend_form('social.cancel_request', user, t('取消邀請'), next, 'secondary') }}
   {% else %}
-  {{ friend_form('social.send_request', user, '＋ 加好友', next) }}
+  {{ friend_form('social.send_request', user, t('＋ 加好友'), next) }}
   {% endif %}
 </span>
 {%- endif -%}

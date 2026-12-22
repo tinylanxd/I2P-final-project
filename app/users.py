@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 
 from .auth import login_required, validate_password, validate_username
+from .i18n import t
 from .models import Restaurant, User, db
 from .restaurants import rating_stats, visible_to
 
@@ -55,7 +56,11 @@ def render_settings(**form):
         "username": g.user.username,
     }
     values.update(form)
-    return render_template("settings.html", form=values)
+    # After an error this page is the answer to a POST-only address, so the
+    # language button needs to be told where to return to.
+    return render_template(
+        "settings.html", form=values, language_next=url_for("users.settings")
+    )
 
 
 def profile_restaurants(owner_id, viewer):
@@ -115,13 +120,13 @@ def update_profile():
     error = None
 
     if len(nickname) > MAX_NICKNAME_LENGTH:
-        error = f"暱稱不能超過 {MAX_NICKNAME_LENGTH} 個字元"
+        error = t("暱稱不能超過 {limit} 個字元", limit=MAX_NICKNAME_LENGTH)
     elif len(bio) > MAX_BIO_LENGTH:
-        error = f"自我介紹不能超過 {MAX_BIO_LENGTH} 個字元"
+        error = t("自我介紹不能超過 {limit} 個字元", limit=MAX_BIO_LENGTH)
     elif upload and upload.filename:
         new_avatar = make_avatar(upload.stream)
         if new_avatar is None:
-            error = "頭像請上傳 JPG、PNG、WebP 或 GIF 圖片"
+            error = t("頭像請上傳 JPG、PNG、WebP 或 GIF 圖片")
 
     if error:
         flash(error, "error")
@@ -134,7 +139,7 @@ def update_profile():
     elif request.form.get("remove_avatar"):
         g.user.avatar = None
     db.session.commit()
-    flash("個人資料已更新", "success")
+    flash(t("個人資料已更新"), "success")
     return redirect(url_for("users.settings"))
 
 
@@ -151,13 +156,13 @@ def update_username():
             db.session.commit()
         except IntegrityError:
             db.session.rollback()
-            error = "這個用戶名已被使用"
+            error = t("這個用戶名已被使用")
 
     if error:
         flash(error, "error")
         return render_settings(username=username)
 
-    flash("用戶名已更新", "success")
+    flash(t("用戶名已更新"), "success")
     return redirect(url_for("users.settings"))
 
 
@@ -167,7 +172,7 @@ def update_password():
     password = request.form.get("password", "")
     error = validate_password(password)
     if error is None and password != request.form.get("confirm_password", ""):
-        error = "兩次輸入的密碼不一樣"
+        error = t("兩次輸入的密碼不一樣")
 
     if error:
         flash(error, "error")
@@ -175,5 +180,5 @@ def update_password():
 
     g.user.password_hash = generate_password_hash(password)
     db.session.commit()
-    flash("密碼已更新", "success")
+    flash(t("密碼已更新"), "success")
     return redirect(url_for("users.settings"))

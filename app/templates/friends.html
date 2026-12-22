@@ -1,43 +1,43 @@
 {% extends "base.html" %}
 {% from "_social.html" import user_row %}
-{% block title %}好友{% endblock %}
+{% block title %}{{ t('好友') }}{% endblock %}
 {% block content %}
 <div class="page narrow">
   <form class="search" method="get" action="{{ url_for('social.friends') }}">
-    <input name="q" value="{{ q }}" maxlength="30" placeholder="用用戶名或暱稱找人">
-    <button>搜尋</button>
+    <input name="q" value="{{ q }}" maxlength="30" placeholder="{{ t('用用戶名或暱稱找人') }}">
+    <button>{{ t('搜尋') }}</button>
   </form>
 
   {% if q %}
-  <h2>搜尋結果</h2>
+  <h2>{{ t('搜尋結果') }}</h2>
   {% for u in results %}
     {{ user_row(u, relation_of(u.id), request.full_path) }}
   {% else %}
-    <p class="empty">找不到符合「{{ q }}」的使用者</p>
+    <p class="empty">{{ t('找不到符合「{q}」的使用者', q=q) }}</p>
   {% endfor %}
   {% endif %}
 
   {% if received %}
-  <h2>收到的邀請</h2>
-  <p class="meta">同意後你們就會成為好友</p>
+  <h2>{{ t('收到的邀請') }}</h2>
+  <p class="meta">{{ t('同意後你們就會成為好友') }}</p>
   {% for u in received %}
     {{ user_row(u, 'received', request.full_path) }}
   {% endfor %}
   {% endif %}
 
   {% if sent %}
-  <h2>已送出的邀請</h2>
-  <p class="meta">對方同意後才會成為好友</p>
+  <h2>{{ t('已送出的邀請') }}</h2>
+  <p class="meta">{{ t('對方同意後才會成為好友') }}</p>
   {% for u in sent %}
     {{ user_row(u, 'sent', request.full_path) }}
   {% endfor %}
   {% endif %}
 
-  <h2>好友</h2>
+  <h2>{{ t('好友') }}</h2>
   {% for u in friends %}
     {{ user_row(u, 'friend', request.full_path) }}
   {% else %}
-    <p class="empty">還沒有好友。搜尋使用者並送出好友邀請，對方同意後就會出現在這裡。</p>
+    <p class="empty">{{ t('還沒有好友。搜尋使用者並送出好友邀請，對方同意後就會出現在這裡。') }}</p>
   {% endfor %}
 </div>
 {% endblock %}
