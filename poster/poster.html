@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>美食地圖：期末專題海報</title>
+<style>
+  @page { size: 210mm 297mm; margin: 0; }
+  :root { --bg: #fafaf9; --ink: #1c1917; --soft: #57534e; --line: #d6d3d1; --accent: #1f2d5c; --accent-soft: #edf2fe; --star: #71624b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { width: 210mm; height: 297mm; overflow: hidden; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 10pt/1.45 "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+
+  header { display: grid; grid-template-columns: 1fr 31mm; gap: 8mm; padding: 9mm 11mm 6mm; background: var(--accent); color: #fff; }
+  h1 { font-size: 36pt; line-height: 1.1; letter-spacing: .04em; }
+  h1 small { margin-left: 3mm; font-size: 15pt; font-weight: 400; letter-spacing: 0; }
+  .headline { margin-top: 3mm; font-size: 18pt; font-weight: 700; line-height: 1.3; }
+  .headline-en { font-size: 12pt; }
+  .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5mm 5mm; margin-top: 4mm; font-size: 10pt; }
+  .fields span { display: flex; gap: 1mm; white-space: nowrap; }
+  .fields b { flex: 1; min-height: 5mm; border-bottom: .3mm solid rgb(255 255 255 / 70%); font-weight: 400; }
+  .fields .wide { grid-column: 1 / -1; }
+  .qr { text-align: center; font-size: 9pt; line-height: 1.35; }
+  .qr img { display: block; width: 31mm; margin-bottom: 1.5mm; border-radius: 1.5mm; }
+
+  main { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 5mm 11mm 4mm; }
+  .problem { font-size: 11pt; }
+  .problem strong { color: var(--accent); }
+  h2 { color: var(--accent); font-size: 14pt; line-height: 1.25; }
+  h2 small { margin-left: 1.5mm; color: var(--soft); font-size: 10pt; font-weight: 400; }
+
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-top: 2.5mm; }
+  .step h3 { display: flex; align-items: center; gap: 1.8mm; font-size: 12pt; }
+  .step h3 i { width: 6mm; height: 6mm; border-radius: 50%; background: var(--accent); color: #fff; font-size: 10pt; font-style: normal; line-height: 6mm; text-align: center; }
+  .step p { height: 9.5mm; margin: 1mm 0 1.5mm; font-size: 9pt; line-height: 1.42; }
+  .phone { height: 84mm; overflow: hidden; border: 1mm solid var(--ink); border-radius: 4mm; background: var(--bg); }
+  .phone img { display: block; width: 100%; }
+  .phone { position: relative; }
+  .phone .crop { margin-top: -3mm; }
+  .phone em { position: absolute; right: 2mm; bottom: 14mm; padding: .8mm 2.5mm; border-radius: 4mm; background: var(--accent); color: #fff; font-size: 9pt; font-style: normal; font-weight: 700; }
+
+  .two { display: grid; grid-template-columns: 88mm 1fr; gap: 8mm; }
+  .shot { position: relative; margin-top: 2mm; }
+  .shot .frame { height: 44mm; overflow: hidden; border: .4mm solid var(--line); border-radius: 1.5mm; }
+  .shot img { display: block; width: 100%; }
+  .shot em { position: absolute; top: .9mm; right: 3.2mm; width: 6.9mm; height: 3.7mm; border: .6mm solid #c2410c; border-radius: 1.2mm; }
+  .two p { margin-top: 1.5mm; font-size: 9pt; }
+
+  .flow { display: grid; grid-template-columns: 1fr 9mm 1fr 9mm 1fr; align-items: center; margin-top: 2mm; text-align: center; }
+  .flow div { padding: 1.6mm 1mm; border: .4mm solid var(--accent); border-radius: 1.5mm; background: #fff; font-size: 9pt; line-height: 1.3; }
+  .flow div b { display: block; font-size: 10pt; }
+  .flow .mid { background: var(--accent-soft); }
+  .flow span { color: var(--accent); font-size: 12pt; }
+  .flow .down { grid-column: 3; line-height: 1.1; }
+  .flow .osm { grid-column: 2 / 5; }
+  ul { margin-top: 1.5mm; list-style: none; }
+  li { margin-bottom: 1.2mm; font-size: 9.5pt; line-height: 1.4; }
+  li b { color: var(--accent); }
+
+  footer { padding: 3mm 11mm 3.5mm; border-top: .4mm solid var(--line); background: #fff; font-size: 9.5pt; }
+  footer .facts { display: flex; justify-content: space-between; align-items: baseline; gap: 6mm; }
+  footer .facts b { color: var(--accent); font-size: 14pt; }
+  footer .source { margin-top: .8mm; color: var(--soft); font-size: 7.5pt; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>美食地圖<small>Food Map</small></h1>
+    <p class="headline">「今天吃什麼？」交給美食地圖</p>
+    <p class="headline-en">“What should we eat today?” Let Food Map decide.</p>
+    <!-- 待填：把文字寫在 <b> 和 </b> 之間 / Fill in: type between <b> and </b> -->
+    <div class="fields">
+      <span class="wide">課程：<b></b></span>
+      <span>組員：<b></b></span>
+      <span>組員：<b></b></span>
+      <span>組員：<b></b></span>
+      <span>學號：<b></b></span>
+      <span>學號：<b></b></span>
+      <span>學號：<b></b></span>
+      <span>分工：<b></b></span>
+      <span>分工：<b></b></span>
+      <span>分工：<b></b></span>
+    </div>
+  </div>
+  <div class="qr"><img src="img/qrcode.png" alt="QR code">掃描，馬上試用<br>Scan to try it</div>
+</header>
+
+<main>
+  <p class="problem"><strong>想解決的問題</strong>　好店散落在聊天紀錄和筆記裡，想吃時找不到；一群人出門，常常討論半天還沒決定。</p>
+
+  <section>
+    <h2>怎麼用？四個步驟<small>How to use</small></h2>
+    <div class="steps">
+      <div class="step"><h3><i>1</i>找餐廳</h3><p>打開「附近」，看 1.5 公里內的店，喜歡就加入清單。</p><div class="phone"><img src="img/nearby.png" alt=""></div></div>
+      <div class="step"><h3><i>2</i>滑推薦</h3><p>首頁一次推薦一間：右滑收下，左滑不再出現。</p><div class="phone"><img src="img/swipe.png" alt=""><em>右滑 →</em></div></div>
+      <div class="step"><h3><i>3</i>加好友</h3><p>同意邀請就是好友。每間店可設私人、好友可見或公開。</p><div class="phone"><img src="img/friends.png" alt=""></div></div>
+      <div class="step"><h3><i>4</i>抽一間</h3><p>選好距離、價位和一起吃的好友，一次抽出 1–5 間。</p><div class="phone"><img class="crop" src="img/pick.png" alt=""></div></div>
+    </div>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2>中文／English 一鍵切換<small>Language switch</small></h2>
+      <div class="shot"><div class="frame"><img src="img/desktop.png" alt=""></div><em></em></div>
+      <p>按右上角的按鈕，整個網站就換一種語言，下次也會記得。<br>手機和電腦都能用。</p>
+    </div>
+    <div>
+      <h2>運作方式與技術亮點<small>How it works</small></h2>
+      <div class="flow">
+        <div><b>瀏覽器</b>手機、電腦</div><span>⇄</span><div class="mid"><b>Flask</b>Python 後端</div><span>⇄</span><div><b>SQLite</b>帳號與餐廳</div>
+        <span class="down">⇅</span>
+        <div class="osm"><b>OpenStreetMap</b>附近餐廳資料</div>
+      </div>
+      <ul>
+        <li><b>加權推薦</b>：機率和平均星數的平方成正比，高分店更常出現。</li>
+        <li><b>距離計算</b>：用 Python 實作 Haversine 公式，算出直線距離。</li>
+        <li><b>位置隱私</b>：搜尋用的位置只暫存，不寫入資料庫；找附近時才傳給地圖服務。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="facts">
+    <span><b>420</b> 項自動測試</span>
+    <span><b>77%</b> 程式碼是 Python</span>
+    <span>未來展望：在地圖上直接瀏覽餐廳、和好友即時投票</span>
+  </div>
+  <p class="source">附近餐廳資料 © OpenStreetMap 貢獻者。其他畫面中的餐廳和帳號是虛構的範例資料。</p>
+</footer>
+</body>
+</html>
