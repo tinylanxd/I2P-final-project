@@ -817,6 +817,11 @@ form.inline {
 }
 
 /* ---- home page swipe deck (static/swipe.js) ---- */
+/* A card that flies out must not make the page wider: phones would shift or zoom. */
+.page:has(> .swipe-deck) {
+  overflow-x: clip;
+}
+
 .swipe-deck {
   max-width: 560px;
   margin: 0 auto;
@@ -826,9 +831,16 @@ form.inline {
   position: relative;
   /* Let the page scroll up and down; sideways drags belong to the script. */
   touch-action: pan-y;
+  -webkit-user-select: none; /* Safari only knows the prefixed name */
   user-select: none;
+  -webkit-touch-callout: none; /* no link preview when a finger rests on a link */
   cursor: grab;
   transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+/* Dragging a link would otherwise start instead of a swipe. */
+.swipe-card a {
+  -webkit-user-drag: none;
 }
 
 .swipe-card.dragging {

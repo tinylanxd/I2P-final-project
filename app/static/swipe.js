@@ -12,9 +12,13 @@
   var csrf = document.querySelector('meta[name="csrf-token"]');
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  var THRESHOLD = 100; // pixels of sideways drag that count as a swipe
+  var THRESHOLD = 80;     // pixels of sideways drag that count as a swipe
+  var FLICK_PX = 30;      // a fast flick counts from this distance already
+  var FLICK_SPEED = 0.4;  // pixels per millisecond
+  var DECIDE_PX = 10;     // finger travel before choosing between swipe and scroll
   var busy = false;
-  var drag = null;
+  var drag = null;   // mouse or pen
+  var touch = null;  // finger
 
   function show() {
     cards.forEach(function (card, index) { card.hidden = index !== 0; });
@@ -80,7 +84,59 @@
     busy = false;
   }
 
+  // ---- finger: touch events ----
+  // Pointer events are not enough here: the browser may take a finger over for
+  // scrolling. Cancelling touchmove keeps a sideways swipe ours until it ends.
+
+  function dropTouch() {
+    if (!touch) return;
+    touch.card.classList.remove('dragging');
+    if (!busy) place(touch.card, 0); // a card already flying out keeps going
+    touch = null;
+  }
+
+  deck.addEventListener('touchstart', function (event) {
+    if (event.touches.length > 1) { dropTouch(); return; } // a pinch is not a swipe
+    var card = cards[0];
+    if (busy || !card || !card.contains(event.target)) return;
+    var point = event.touches[0];
+    touch = { card: card, x: point.clientX, y: point.clientY, dx: 0, start: event.timeStamp, swiping: false };
+  }, { passive: true });
+
+  deck.addEventListener('touchmove', function (event) {
+    if (!touch) return;
+    if (busy) { dropTouch(); return; } // a button or key already decided this card
+    var dx = event.touches[0].clientX - touch.x;
+    var dy = event.touches[0].clientY - touch.y;
+    if (!touch.swiping) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < DECIDE_PX) return;
+      if (Math.abs(dx) <= Math.abs(dy)) { touch = null; return; } // the page scrolls
+      touch.swiping = true;
+      touch.card.classList.add('dragging');
+    }
+    // Stops scrolling, and stops a link under the finger from being clicked.
+    if (event.cancelable) event.preventDefault();
+    touch.dx = dx;
+    place(touch.card, dx);
+  }, { passive: false });
+
+  deck.addEventListener('touchend', function (event) {
+    if (!touch) return;
+    var distance = Math.abs(touch.dx);
+    var speed = distance / Math.max(event.timeStamp - touch.start, 1);
+    var direction = touch.dx > 0 ? 'like' : 'dislike';
+    var far = distance >= THRESHOLD || (distance >= FLICK_PX && speed > FLICK_SPEED);
+    if (busy || !touch.swiping || !far) { dropTouch(); return; }
+    touch = null;
+    decide(direction);
+  });
+
+  deck.addEventListener('touchcancel', dropTouch);
+
+  // ---- mouse and pen: pointer events ----
+
   deck.addEventListener('pointerdown', function (event) {
+    if (event.pointerType === 'touch') return; // handled above
     var card = cards[0];
     if (busy || !card || !card.contains(event.target)) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;

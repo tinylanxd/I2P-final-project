@@ -261,6 +261,45 @@ class SwipeTestCase(unittest.TestCase):
         self.assertIn(b"swipe-deck", response.data)
         response.close()
 
+    def test_swipe_script_handles_fingers_with_touch_events(self):
+        response = self.alice.get("/static/swipe.js")
+        script = response.get_data(as_text=True)
+        response.close()
+
+        for event in ["touchstart", "touchmove", "touchend", "touchcancel"]:
+            self.assertIn(f"deck.addEventListener('{event}'", script)
+        # Browsers ignore preventDefault() in a passive touchmove listener.
+        self.assertIn("{ passive: false }", script)
+
+    def test_every_element_the_swipe_script_looks_up_is_on_the_page(self):
+        self.add(self.alice, "A店")
+        response = self.alice.get("/static/swipe.js")
+        ids = set(re.findall(r"getElementById\('([^']+)'\)", response.get_data(as_text=True)))
+        response.close()
+
+        html = self.home(self.alice)
+
+        self.assertIn("swipe-deck", ids)
+        for element_id in ids:
+            self.assertIn(f'id="{element_id}"', html)
+        self.assertIn('class="swipe-hint like"', html)
+        self.assertIn('class="swipe-hint dislike"', html)
+
+    def test_swipe_styles_suit_iphones(self):
+        response = self.alice.get("/static/style.css")
+        css = response.get_data(as_text=True).replace("\r\n", "\n")
+        response.close()
+
+        card = re.search(r"\n\.swipe-card \{(.*?)\n\}", css, re.S).group(1)
+        for rule in [
+            "touch-action: pan-y;",
+            "-webkit-user-select: none;",
+            "-webkit-touch-callout: none;",
+        ]:
+            self.assertIn(rule, card)
+        # A card flying out must not widen the page.
+        self.assertRegex(css, r"\.page:has\(> \.swipe-deck\) \{\s*overflow-x: clip;")
+
 
 if __name__ == "__main__":
     unittest.main()
