@@ -29,8 +29,7 @@
   h2 small { margin-left: 1.5mm; color: var(--soft); font-size: 10pt; font-weight: 400; }
 
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; margin-top: 2.5mm; }
-  .step h3 { display: flex; align-items: center; gap: 1.8mm; font-size: 12pt; }
-  .step h3 i { width: 6mm; height: 6mm; border-radius: 50%; background: var(--accent); color: #fff; font-size: 10pt; font-style: normal; line-height: 6mm; text-align: center; }
+  .step h3 { font-size: 12pt; }
   .step p { height: 9.5mm; margin: 1mm 0 1.5mm; font-size: 9pt; line-height: 1.42; }
   .phone { height: 84mm; overflow: hidden; border: 1mm solid var(--ink); border-radius: 4mm; background: var(--bg); }
   .phone img { display: block; width: 100%; }
@@ -38,12 +37,13 @@
   .phone .crop { margin-top: -3mm; }
   .phone em { position: absolute; right: 2mm; bottom: 14mm; padding: .8mm 2.5mm; border-radius: 4mm; background: var(--accent); color: #fff; font-size: 9pt; font-style: normal; font-weight: 700; }
 
-  .two { display: grid; grid-template-columns: 88mm 1fr; gap: 8mm; }
-  .shot { position: relative; margin-top: 2mm; }
-  .shot .frame { height: 44mm; overflow: hidden; border: .4mm solid var(--line); border-radius: 1.5mm; }
-  .shot img { display: block; width: 100%; }
-  .shot em { position: absolute; top: .9mm; right: 3.2mm; width: 6.9mm; height: 3.7mm; border: .6mm solid #c2410c; border-radius: 1.2mm; }
-  .two p { margin-top: 1.5mm; font-size: 9pt; }
+  .two { display: grid; grid-template-columns: 92mm 1fr; gap: 8mm; }
+  .install { margin-top: 2mm; list-style: none; }
+  .install li { display: grid; grid-template-columns: 6mm 1fr; gap: 2.5mm; margin-bottom: 2.4mm; font-size: 9pt; line-height: 1.45; }
+  .install div { padding-top: .6mm; }
+  .install i { width: 6mm; height: 6mm; border-radius: 50%; background: var(--accent); color: #fff; font-size: 10pt; font-style: normal; font-weight: 700; line-height: 6mm; text-align: center; }
+  .install b { color: var(--accent); }
+  .note { color: var(--soft); font-size: 8.5pt; line-height: 1.4; }
 
   .flow { display: grid; grid-template-columns: 1fr 9mm 1fr 9mm 1fr; align-items: center; margin-top: 2mm; text-align: center; }
   .flow div { padding: 1.6mm 1mm; border: .4mm solid var(--accent); border-radius: 1.5mm; background: #fff; font-size: 9pt; line-height: 1.3; }
@@ -90,21 +90,16 @@
   <p class="problem"><strong>想解決的問題</strong>　好店散落在聊天紀錄和筆記裡，想吃時找不到；一群人出門，常常討論半天還沒決定。</p>
 
   <section>
-    <h2>怎麼用？四個步驟<small>How to use</small></h2>
+    <h2>重點功能<small>Key features</small></h2>
     <div class="steps">
-      <div class="step"><h3><i>1</i>找餐廳</h3><p>打開「附近」，看 1.5 公里內的店，喜歡就加入清單。</p><div class="phone"><img src="img/nearby.png" alt=""></div></div>
-      <div class="step"><h3><i>2</i>滑推薦</h3><p>首頁一次推薦一間：右滑收下，左滑不再出現。</p><div class="phone"><img src="img/swipe.png" alt=""><em>右滑 →</em></div></div>
-      <div class="step"><h3><i>3</i>加好友</h3><p>同意邀請就是好友。每間店可設私人、好友可見或公開。</p><div class="phone"><img src="img/friends.png" alt=""></div></div>
-      <div class="step"><h3><i>4</i>抽一間</h3><p>選好距離、價位和一起吃的好友，一次抽出 1–5 間。</p><div class="phone"><img class="crop" src="img/pick.png" alt=""></div></div>
+      <div class="step"><h3>找餐廳</h3><p>打開「附近」，看 1.5 公里內的店，喜歡就加入清單。</p><div class="phone"><img src="img/nearby.png" alt=""></div></div>
+      <div class="step"><h3>滑推薦</h3><p>首頁一次推薦一間：右滑收下，左滑不再出現。</p><div class="phone"><img src="img/swipe.png" alt=""><em>右滑 →</em></div></div>
+      <div class="step"><h3>加好友</h3><p>同意邀請就是好友。每間店可設私人、好友可見或公開。</p><div class="phone"><img src="img/friends.png" alt=""></div></div>
+      <div class="step"><h3>抽一間</h3><p>選好距離、價位和一起吃的好友，一次抽出 1–5 間。</p><div class="phone"><img class="crop" src="img/pick.png" alt=""></div></div>
     </div>
   </section>
 
   <section class="two">
-    <div>
-      <h2>中文／English 一鍵切換<small>Language switch</small></h2>
-      <div class="shot"><div class="frame"><img src="img/desktop.png" alt=""></div><em></em></div>
-      <p>按右上角的按鈕，整個網站就換一種語言，下次也會記得。<br>手機和電腦都能用。</p>
-    </div>
     <div>
       <h2>運作方式與技術亮點<small>How it works</small></h2>
       <div class="flow">
@@ -117,6 +112,16 @@
         <li><b>距離計算</b>：用 Python 實作 Haversine 公式，算出直線距離。</li>
         <li><b>位置隱私</b>：搜尋用的位置只暫存，不寫入資料庫；找附近時才傳給地圖服務。</li>
       </ul>
+    </div>
+    <div>
+      <h2>怎麼用？安裝到 iPhone<small>How to use</small></h2>
+      <ol class="install">
+        <li><i>1</i><div><b>掃描 QR code</b>：用 iPhone 相機掃右上角的 QR code，以 Safari 打開網站。</div></li>
+        <li><i>2</i><div><b>加入主畫面</b>：點「分享」，再選「加入主畫面」。</div></li>
+        <li><i>3</i><div><b>點「加入」</b>：「以網頁 App 打開」保持開啟，<span style="white-space: nowrap">再點「加入」。</span></div></li>
+        <li><i>4</i><div><b>打開並登入</b>：從主畫面打開「美食地圖」，註冊並登入；詢問位置時選「允許」。</div></li>
+      </ol>
+      <p class="note">不用經過 App Store。Android 和電腦：用瀏覽器打開 ianlan.pythonanywhere.com 就能用。<br>介面可切換中文／English。</p>
     </div>
   </section>
 </main>
