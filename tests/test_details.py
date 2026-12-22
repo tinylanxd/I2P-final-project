@@ -58,7 +58,7 @@ class DetailsTestCase(unittest.TestCase):
 
     def add(self, client, name="拉麵店", **extra):
         return client.post(
-            "/restaurants/new", data={"name": name, **extra}, follow_redirects=True
+            "/restaurants/new", data={"name": name, "address": "測試路 1 號", **extra}, follow_redirects=True
         )
 
     def text(self, response):
@@ -113,7 +113,7 @@ class DetailsTestCase(unittest.TestCase):
 
     def test_invalid_form_keeps_entered_menu(self):
         response = self.add(
-            self.alice, name="", item_name=["豚骨拉麵"], item_price=["180"]
+            self.alice, name="a" * 51, item_name=["豚骨拉麵"], item_price=["180"]
         )
 
         self.assertIn("豚骨拉麵", self.text(response))
@@ -136,7 +136,12 @@ class DetailsTestCase(unittest.TestCase):
 
         self.alice.post(
             f"/restaurants/{restaurant_id}/edit",
-            data={"name": "拉麵店", "item_name": ["C"], "item_price": ["3"]},
+            data={
+                "name": "拉麵店",
+                "address": "信義路",
+                "item_name": ["C"],
+                "item_price": ["3"],
+            },
         )
 
         self.assertEqual(self.menu(restaurant_id), [("C", 3)])
@@ -170,7 +175,7 @@ class DetailsTestCase(unittest.TestCase):
         self.assertAlmostEqual(restaurant.latitude, 25.033964)
         self.assertAlmostEqual(restaurant.longitude, 121.564468)
 
-    def test_location_is_optional(self):
+    def test_coordinates_are_optional_with_an_address(self):
         self.add(self.alice)
 
         self.assertIsNone(self.restaurant().latitude)
@@ -195,7 +200,10 @@ class DetailsTestCase(unittest.TestCase):
         self.add(self.alice, latitude="25.0", longitude="121.5")
         restaurant_id = self.restaurant().id
 
-        self.alice.post(f"/restaurants/{restaurant_id}/edit", data={"name": "拉麵店"})
+        self.alice.post(
+            f"/restaurants/{restaurant_id}/edit",
+            data={"name": "拉麵店", "address": "信義路"},
+        )
 
         self.assertIsNone(self.restaurant().latitude)
         self.assertIsNone(self.restaurant().longitude)
@@ -211,7 +219,10 @@ class DetailsTestCase(unittest.TestCase):
     def test_map_link_uses_coordinates_or_address(self):
         self.add(self.alice, name="有座標", latitude="25.033964", longitude="121.564468")
         self.add(self.alice, name="只有地址", address="信義路")
-        self.add(self.alice, name="什麼都沒有")
+        # The form requires a location, but older rows may not have one.
+        with self.app.app_context():
+            db.session.add(Restaurant(user_id=self.user_id("alice"), name="什麼都沒有"))
+            db.session.commit()
         by_name = {r.name: r.id for r in self.query(Restaurant)}
 
         with_coordinates = self.text(self.detail(self.alice, by_name["有座標"]))
@@ -256,13 +267,21 @@ class DetailsTestCase(unittest.TestCase):
 
         self.alice.post(
             f"/restaurants/{restaurant_id}/edit",
-            data={"name": "拉麵店", "stars": "3", "review_comment": "普通"},
+            data={
+                "name": "拉麵店",
+                "address": "信義路",
+                "stars": "3",
+                "review_comment": "普通",
+            },
         )
         self.assertEqual(
             self.reviews(restaurant_id), [(self.user_id("alice"), 3, "普通")]
         )
 
-        self.alice.post(f"/restaurants/{restaurant_id}/edit", data={"name": "拉麵店"})
+        self.alice.post(
+            f"/restaurants/{restaurant_id}/edit",
+            data={"name": "拉麵店", "address": "信義路"},
+        )
         self.assertEqual(self.reviews(restaurant_id), [])
 
     def test_other_users_can_rate_public_restaurants(self):

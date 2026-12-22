@@ -36,7 +36,7 @@ class RestaurantTestCase(unittest.TestCase):
 
     def add(self, client, name="拉麵店", **extra):
         return client.post(
-            "/restaurants/new", data={"name": name, **extra}, follow_redirects=True
+            "/restaurants/new", data={"name": name, "address": "測試路 1 號", **extra}, follow_redirects=True
         )
 
     def page(self, client, scope="mine", **params):
@@ -89,11 +89,50 @@ class RestaurantTestCase(unittest.TestCase):
         self.assertEqual(self.rows()[0].name, "拉麵店")
         self.assertEqual(self.rows()[0].category, "拉麵")
 
-    def test_blank_name_is_rejected(self):
+    def test_blank_name_is_saved(self):
         response = self.add(self.alice, name="   ")
 
-        self.assertIn("請輸入餐廳名稱", response.get_data(as_text=True))
+        self.assertIn("已新增餐廳", response.get_data(as_text=True))
+        self.assertEqual([row.name for row in self.rows()], [""])
+
+    def test_location_is_required(self):
+        response = self.add(self.alice, address="  ", note="濃厚")
+
+        html = response.get_data(as_text=True)
+        self.assertIn("請填寫地址或分享目前位置", html)
+        self.assertIn("濃厚", html)
         self.assertEqual(self.rows(), [])
+
+    def test_address_or_coordinates_alone_is_enough(self):
+        self.add(self.alice, address="信義路")
+        self.add(self.alice, address="", latitude="25.0", longitude="121.5")
+
+        self.assertEqual(
+            [(row.address, row.latitude) for row in self.rows()],
+            [("信義路", None), ("", 25.0)],
+        )
+
+    def test_placeholder_is_shown_for_a_blank_name(self):
+        self.add(self.alice, name="", is_public="on")
+        restaurant_id = self.rows()[0].id
+        link = f'<a href="/restaurants/{restaurant_id}">%s</a></h2>'
+        for language, text in [("zh", "未命名餐廳"), ("en", "Unnamed restaurant")]:
+            self.alice.post("/language", data={"language": language})
+            for path in ["/restaurants/", "/home", "/restaurants/pick?draw=1"]:
+                with self.subTest(language=language, path=path):
+                    html = self.alice.get(path).get_data(as_text=True)
+                    self.assertIn(link % text, html)
+            with self.subTest(language=language, path="detail"):
+                html = self.alice.get(f"/restaurants/{restaurant_id}").get_data(
+                    as_text=True
+                )
+                self.assertIn(f"<title>{text}", html)
+                self.assertIn(f"<h1>{text}</h1>", html)
+            # The edit form keeps the real, blank name.
+            html = self.alice.get(f"/restaurants/{restaurant_id}/edit").get_data(
+                as_text=True
+            )
+            self.assertNotIn(text, html)
 
     def test_field_length_limits(self):
         self.add(self.alice, name="a" * 50)
@@ -107,7 +146,7 @@ class RestaurantTestCase(unittest.TestCase):
         self.assertEqual(len(self.rows()), 1)
 
     def test_invalid_form_keeps_entered_values(self):
-        response = self.add(self.alice, name="", address="台北市")
+        response = self.add(self.alice, name="a" * 51, address="台北市")
 
         self.assertIn("台北市", response.get_data(as_text=True))
 
@@ -177,7 +216,7 @@ class RestaurantTestCase(unittest.TestCase):
 
         response = self.alice.post(
             f"/restaurants/{restaurant_id}/edit",
-            data={"name": "新名字", "category": "拉麵"},
+            data={"name": "新名字", "category": "拉麵", "address": "信義路"},
             follow_redirects=True,
         )
 
@@ -187,16 +226,28 @@ class RestaurantTestCase(unittest.TestCase):
         # The checkbox was left unticked, so the restaurant is private again.
         self.assertFalse(restaurant.is_public)
 
-    def test_edit_validates_input(self):
+    def test_edit_can_clear_the_name(self):
         self.add(self.alice, name="店")
         restaurant_id = self.rows()[0].id
 
-        response = self.alice.post(
-            f"/restaurants/{restaurant_id}/edit", data={"name": " "}
+        self.alice.post(
+            f"/restaurants/{restaurant_id}/edit",
+            data={"name": " ", "address": "信義路"},
         )
 
-        self.assertIn("請輸入餐廳名稱", response.get_data(as_text=True))
-        self.assertEqual(self.rows()[0].name, "店")
+        self.assertEqual(self.rows()[0].name, "")
+
+    def test_edit_requires_a_location(self):
+        self.add(self.alice, name="店", address="信義路")
+        restaurant_id = self.rows()[0].id
+
+        response = self.alice.post(
+            f"/restaurants/{restaurant_id}/edit", data={"name": "新名字"}
+        )
+
+        self.assertIn("請填寫地址或分享目前位置", response.get_data(as_text=True))
+        row = self.rows()[0]
+        self.assertEqual((row.name, row.address), ("店", "信義路"))
 
     def test_edit_page_prefills_values(self):
         self.add(self.alice, name="拉麵店", address="信義路")
@@ -301,8 +352,12 @@ class RestaurantTestCase(unittest.TestCase):
         source_id = self.rows()[0].id
         self.post(self.bob, source_id, "save")
 
-        self.alice.post(f"/restaurants/{source_id}/edit", data={"name": "改名了"})
+        self.alice.post(
+            f"/restaurants/{source_id}/edit",
+            data={"name": "改名了", "address": "信義路"},
+        )
 
+        self.assertEqual(self.rows(id=source_id)[0].name, "改名了")
         self.assertEqual(self.rows(user_id=self.user_id("bob"))[0].name, "原名")
 
     # ---- delete ----

@@ -92,7 +92,7 @@ class PickPageTestCase(unittest.TestCase):
         return client
 
     def add(self, client, name, coords=None, **extra):
-        data = {"name": name, **extra}
+        data = {"name": name, "address": "測試路 1 號", **extra}
         if coords:
             data["latitude"], data["longitude"] = coords
         return client.post("/restaurants/new", data=data, follow_redirects=True)
@@ -142,10 +142,16 @@ class PickPageTestCase(unittest.TestCase):
         form = self.html(self.alice, f"/restaurants/{rid}/edit")
         self.assertIn('<option value="1" selected>', form)
 
-        self.alice.post(f"/restaurants/{rid}/edit", data={"name": "拉麵店", "price_level": "3"})
+        self.alice.post(
+            f"/restaurants/{rid}/edit",
+            data={"name": "拉麵店", "address": "信義路", "price_level": "3"},
+        )
         self.assertEqual(self.restaurant("拉麵店").price_level, 3)
 
-        self.alice.post(f"/restaurants/{rid}/edit", data={"name": "拉麵店", "price_level": ""})
+        self.alice.post(
+            f"/restaurants/{rid}/edit",
+            data={"name": "拉麵店", "address": "信義路", "price_level": ""},
+        )
         self.assertIsNone(self.restaurant("拉麵店").price_level)
 
     def test_save_copy_keeps_price_level(self):

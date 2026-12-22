@@ -14,8 +14,8 @@
   <h1>{{ heading }}</h1>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-  <label>{{ t('餐廳名稱') }}
-    <input name="name" maxlength="50" value="{{ form.name }}" required autofocus>
+  <label>{{ t('餐廳名稱（選填）') }}
+    <input name="name" maxlength="50" value="{{ form.name }}" autofocus>
   </label>
   <label>{{ t('分類（例如：拉麵、咖啡）') }}
     <input name="category" maxlength="30" value="{{ form.category }}">
@@ -38,7 +38,7 @@
   </fieldset>
 
   <fieldset>
-    <legend>{{ t('位置') }}</legend>
+    <legend>{{ t('位置（必填：地址或目前位置）') }}</legend>
     <label>{{ t('地址') }}
       <input name="address" maxlength="200" value="{{ form.address }}">
     </label>

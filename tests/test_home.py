@@ -40,7 +40,7 @@ class HomeTestCase(unittest.TestCase):
         return client
 
     def add(self, client, name, public=False, stars=""):
-        data = {"name": name, "stars": stars}
+        data = {"name": name, "address": "測試路 1 號", "stars": stars}
         if public:
             data["is_public"] = "on"
         client.post("/restaurants/new", data=data)

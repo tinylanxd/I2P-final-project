@@ -105,8 +105,6 @@ def parse_stars(raw, comment):
 
 def validate(form, parsed):
     """Validate a form dict; fill `parsed` with typed values. Returns an error or None."""
-    if not form["name"]:
-        return t("請輸入餐廳名稱")
     for key, limit in LIMITS.items():
         if len(form[key]) > limit:
             return t("{field}不能超過 {limit} 個字元", field=t(LABELS[key]), limit=limit)
@@ -121,7 +119,7 @@ def validate(form, parsed):
         return t("價位等級不正確")
     parsed["price_level"] = PRICE_CHOICES.get(form["price_level"])
 
-    # Location: both coordinates or neither.
+    # Location: an address, coordinates or both. Never half of the coordinates.
     if form["latitude"] or form["longitude"]:
         try:
             lat, lng = float(form["latitude"]), float(form["longitude"])
@@ -135,6 +133,8 @@ def validate(form, parsed):
         ):
             return t("座標超出範圍，請重新取得位置")
         parsed["latitude"], parsed["longitude"] = lat, lng
+    elif not form["address"]:
+        return t("請填寫地址或分享目前位置")
     else:
         parsed["latitude"] = parsed["longitude"] = None
 

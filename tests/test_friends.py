@@ -56,7 +56,12 @@ class FriendsTestCase(unittest.TestCase):
         self.clients[who].post(f"/users/{user_id}/unfriend")
 
     def add(self, who, name, visibility="private", **extra):
-        data = {"name": name, "visibility": visibility, **extra}
+        data = {
+            "name": name,
+            "address": "測試路 1 號",
+            "visibility": visibility,
+            **extra,
+        }
         self.clients[who].post("/restaurants/new", data=data)
         with self.app.app_context():
             return db.session.scalar(
@@ -112,7 +117,8 @@ class VisibilityFormTests(FriendsTestCase):
         self.assertRegex(html, r'value="friends"\s+checked')
 
         self.clients["alice"].post(
-            f"/restaurants/{rid}/edit", data={"name": "好友店", "visibility": "public"}
+            f"/restaurants/{rid}/edit",
+            data={"name": "好友店", "address": "信義路", "visibility": "public"},
         )
         row = self.row(rid)
         self.assertEqual(row.visibility, "public")
@@ -708,8 +714,11 @@ class SchemaUpgradeTests(unittest.TestCase):
             app.test_client().post("/register", data={"username": name, "password": "pw"})
         alice = self.login(app, "alice")
         bob = self.login(app, "bob")
-        alice.post("/restaurants/new", data={"name": "老公開店", "is_public": "on"})
-        alice.post("/restaurants/new", data={"name": "老私房店"})
+        address = {"address": "測試路 1 號"}
+        alice.post(
+            "/restaurants/new", data={"name": "老公開店", "is_public": "on", **address}
+        )
+        alice.post("/restaurants/new", data={"name": "老私房店", **address})
         # Make them friends, to show old private rows do not become friends-only.
         alice.post("/users/2/friend-request")
         bob.post("/users/1/friend-request/accept")

@@ -47,7 +47,7 @@ class SchemaUpgradeTests(unittest.TestCase):
         client = app.test_client()
         client.post("/register", data={"username": "alice", "password": "pw"})
         client.post("/login", data={"username": "alice", "password": "pw"})
-        client.post("/restaurants/new", data={"name": "老店"})
+        client.post("/restaurants/new", data={"name": "老店", "address": "測試路 1 號"})
         self.close_connections()
 
         # Simulate a database created before price_level existed.

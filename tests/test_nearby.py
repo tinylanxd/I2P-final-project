@@ -358,7 +358,9 @@ class NearbyPageTestCase(unittest.TestCase):
         self.assertEqual(len(self.mine()), 2)
 
     def test_same_name_without_coordinates_counts_as_already_saved(self):
-        self.alice.post("/restaurants/new", data={"name": "拉麵店"})
+        self.alice.post(
+            "/restaurants/new", data={"name": "拉麵店", "address": "測試路 1 號"}
+        )
 
         response = self.add()
 

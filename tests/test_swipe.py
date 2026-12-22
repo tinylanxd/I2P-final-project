@@ -29,7 +29,9 @@ class SwipeTestCase(unittest.TestCase):
 
     def add(self, client, name, **extra):
         return client.post(
-            "/restaurants/new", data={"name": name, **extra}, follow_redirects=True
+            "/restaurants/new",
+            data={"name": name, "address": "測試路 1 號", **extra},
+            follow_redirects=True,
         )
 
     def restaurant(self, name):

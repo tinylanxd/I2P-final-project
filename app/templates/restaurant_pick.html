@@ -73,7 +73,7 @@
   <article class="item pick-result">
     {% if results|length > 1 %}<p class="meta">{{ t('第 {number} 間', number=loop.index) }}</p>{% endif %}
     <div class="item-head">
-      <h2><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}">{{ r.name }}</a></h2>
+      <h2><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}">{{ r.name or t('未命名餐廳') }}</a></h2>
       {% if r.category %}<span class="tag">{{ r.category }}</span>{% endif %}
       {{ price_tag(r.price_level) }}
     </div>

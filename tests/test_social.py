@@ -417,7 +417,12 @@ class PendingAccessTests(SocialTestCase):
     def setUp(self):
         super().setUp()
         self.login("bob")
-        self.post("/restaurants/new", name="阿寶好友店", visibility="friends")
+        self.post(
+            "/restaurants/new",
+            name="阿寶好友店",
+            address="測試路 1 號",
+            visibility="friends",
+        )
         with self.app.app_context():
             self.rid = db.session.scalar(db.select(Restaurant.id))
         self.login("alice")

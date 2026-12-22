@@ -114,7 +114,10 @@ class MobileLayoutTestCase(unittest.TestCase):
                 self.assertEqual(response.get_data(as_text=True).count(VIEWPORT), 1)
 
         client = self.logged_in_client("alice")
-        client.post("/restaurants/new", data={"name": "拉麵店"})  # restaurant 1
+        # restaurant 1
+        client.post(
+            "/restaurants/new", data={"name": "拉麵店", "address": "測試路 1 號"}
+        )
         for path in LOGGED_IN_PAGES:
             with self.subTest(path=path):
                 response = client.get(path)

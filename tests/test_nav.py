@@ -44,7 +44,10 @@ class NavTestCase(unittest.TestCase):
         )
         self.alice = self.logged_in_client("alice")  # user 1
         self.logged_in_client("bob")  # user 2, for viewing someone else's profile
-        self.alice.post("/restaurants/new", data={"name": "拉麵店"})  # restaurant 1
+        # restaurant 1
+        self.alice.post(
+            "/restaurants/new", data={"name": "拉麵店", "address": "測試路 1 號"}
+        )
 
     def logged_in_client(self, username):
         client = self.app.test_client()
@@ -78,7 +81,9 @@ class NavTestCase(unittest.TestCase):
 
     def test_bar_comes_before_flash_messages(self):
         response = self.alice.post(
-            "/restaurants/new", data={"name": "咖啡店"}, follow_redirects=True
+            "/restaurants/new",
+            data={"name": "咖啡店", "address": "測試路 1 號"},
+            follow_redirects=True,
         )
         html = response.get_data(as_text=True)
 
