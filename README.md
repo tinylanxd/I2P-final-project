@@ -4,6 +4,73 @@
 
 **想在 iPhone 上使用？** 安裝步驟和 QR code 請看 [DEMO.md](DEMO.md)。
 
+## 海報：給 AI 助理的填寫說明
+
+這一節只在 `poster` 分支。海報上的**課程、組員、學號、分工**還是空白，之後才會填。使用者請你填寫時，照下面做。
+
+| 檔案 | 用途 |
+| --- | --- |
+| `poster/poster.html` | 海報原始檔，只改這個 |
+| `poster/poster.pdf` | 由 HTML 匯出，不要直接修改 |
+| `poster/img/` | 截圖和 QR code |
+
+### 規則
+
+- 只在 `poster` 分支修改。沒有使用者同意，不要合併到 `main`，也不要 push。
+- 只填使用者給的資料。缺的欄位留白並告訴使用者，不要猜，也不要從 Git 紀錄推測姓名或分工。
+- 這個 GitHub repo 是公開的。填了姓名或學號之後，**commit 或 push 前要先問使用者**是否同意公開；不同意就只留在電腦上，不要 commit。
+- 沒有被要求時，不要改動其他文字、版面和截圖。
+
+### 步驟
+
+1. 在 `poster/poster.html` 找到 `<div class="fields">`，把文字寫在 `<b>` 和 `</b>` 之間。同一位組員的姓名、學號、分工要在同一欄：三個「組員」依序是第 1、2、3 欄，「學號」和「分工」也是同樣的順序。
+
+   ```html
+   <span class="wide">課程：<b>課程名稱</b></span>
+   <span>組員：<b>第 1 位姓名</b></span>
+   ```
+
+2. 每一格只有一行，不會自動換行。姓名、學號、分工各約 10 個中文字以內；太長時請使用者縮短，不要自己刪減。組員不是 3 位時，先問使用者版面要怎麼調整。
+3. 在專案資料夾用 PowerShell 匯出 PDF（需要 Google Chrome）：
+
+   ```powershell
+   $html = (Resolve-Path poster\poster.html).Path
+   $pdf = Join-Path (Split-Path $html) 'poster.pdf'
+   & "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --headless=new --user-data-dir="$env:TEMP\poster-chrome" --no-pdf-header-footer --print-to-pdf="$pdf" "$html" | Out-Null
+   ```
+
+4. 打開 PDF 檢查：剛好一頁 A4、文字沒有超出底線或被切掉、QR code 還在。
+5. 告訴使用者填了什麼、哪些還是空白，以及 PDF 的位置。
+
+### 提示詞範本
+
+使用者可以複製下面的文字，把【】換成自己的資料，再貼給 AI 助理。不需要的行可以刪掉。
+
+**填寫課程和組員：**
+
+```
+請切換到 poster 分支，照 README.md 的「海報：給 AI 助理的填寫說明」填寫海報，並重新匯出 PDF。
+
+課程：【課程名稱】
+組員 1：【姓名】／【學號】／【分工，10 字以內】
+組員 2：【姓名】／【學號】／【分工，10 字以內】
+組員 3：【姓名】／【學號】／【分工，10 字以內】
+
+是否可以把姓名和學號公開到 GitHub：【可以／不可以】
+其他內容請不要改。完成後告訴我 PDF 的位置。
+```
+
+**修改海報的其他文字：**
+
+```
+請切換到 poster 分支，照 README.md 的「海報：給 AI 助理的填寫說明」修改海報，並重新匯出 PDF。
+
+把：【海報上原本的文字】
+改成：【新的文字】
+
+其他內容請不要改。改完先讓我看 PDF，不要 push。
+```
+
 ## 事前準備
 
 開始之前，請先安裝下面兩個工具：
