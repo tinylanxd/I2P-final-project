@@ -371,6 +371,17 @@ button.small {
   vertical-align: 1px;
 }
 
+/* The wrapper only matters on phones, where it opens and closes as one list.
+   On wider screens its children lay out directly in the bar. */
+.nav-menu {
+  display: contents;
+}
+
+/* Only shown on phones (see the phone section). */
+.nav-toggle {
+  display: none;
+}
+
 .nav-main,
 .nav-user {
   display: flex;
@@ -533,6 +544,12 @@ button.small {
 .item:has(h2 a):hover {
   border-color: var(--line-strong);
   box-shadow: var(--shadow-hover);
+}
+
+/* Long unbroken text (URLs, addresses) wraps instead of widening the page. */
+.item,
+.card {
+  overflow-wrap: anywhere;
 }
 
 .item p {
@@ -989,37 +1006,148 @@ form.inline {
 }
 
 /* ---- 手機版 ---- */
-@media (max-width: 640px) {
+@media (max-width: 600px) {
   body {
     padding: 0 12px 40px;
-  }
-
-  .site-nav {
-    margin-bottom: 20px;
-  }
-
-  .brand {
-    padding-bottom: 0;
-  }
-
-  .nav-main {
-    flex-basis: 100%;
-    order: 2;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    white-space: nowrap;
-  }
-
-  .nav-user {
-    padding-bottom: 0;
   }
 
   .home-head h1 {
     font-size: 1.6rem;
   }
 
+  .card {
+    margin-top: 16px;
+  }
+
   .card,
   .item {
-    padding: 20px;
+    padding: 16px;
+  }
+
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  fieldset {
+    min-width: 0;
+    padding: 8px;
+  }
+
+  /* iPhone zooms the whole page when a focused field is smaller than 16px. */
+  input,
+  textarea,
+  select {
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  /* Menu rows: the name on its own line, price and remove button below. */
+  .menu-row {
+    grid-template-columns: 1fr auto;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .menu-row input[name="item_name"] {
+    grid-column: 1 / -1;
+  }
+
+  .menu-row .remove-row {
+    width: 44px;
+  }
+
+  .review-form select {
+    flex-basis: 100%;
+  }
+
+  /* 44px tap targets. */
+  button,
+  a.button,
+  .check {
+    min-height: 44px;
+  }
+
+  .toolbar a,
+  .top a,
+  .card p a,
+  .profile > a,
+  .item h2 a,
+  .user-row-name a,
+  .item p > a[target="_blank"] {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  /* Friend rows: the buttons go below the name instead of squeezing it. */
+  .user-row {
+    flex-wrap: wrap;
+  }
+
+  .user-row .friend-actions {
+    flex-basis: 100%;
+    justify-content: flex-end;
+  }
+
+  /* Button bar: a menu button opens the full list (nav.js sets "open"). */
+  .site-nav {
+    margin-bottom: 20px;
+    padding: 8px 0;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-bottom: 0;
+  }
+
+  .nav-js .nav-toggle {
+    display: inline-flex;
+  }
+
+  .nav-menu {
+    display: flex;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .nav-js .site-nav:not(.open) .nav-menu {
+    display: none;
+  }
+
+  .nav-main,
+  .nav-user {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .site-nav .nav-main a.button {
+    justify-content: flex-start;
+    padding: 8px 12px;
+  }
+
+  /* The current page gets a line on its left, not below it. */
+  .site-nav .nav-main a.button[aria-current="page"] {
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .nav-user {
+    gap: 8px;
+    margin-top: 8px;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .nav-user a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+
+  .nav-user button {
+    width: 100%;
   }
 }
