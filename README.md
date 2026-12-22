@@ -60,10 +60,10 @@ macOS / Linux：把 `python` 換成 `python3`，把 `.venv\Scripts\python` 換�
 ### 第一次部署
 
 1. 註冊免費帳號。帳號名稱會出現在網址裡。
-2. 在 **Consoles** 開一個 **Bash**，執行（`iphone-app` 合併到 `main` 之後，可以省略 `-b iphone-app`）：
+2. 在 **Consoles** 開一個 **Bash**，執行：
 
    ```
-   git clone -b iphone-app https://github.com/tinylanxd/I2P-final-project.git
+   git clone https://github.com/tinylanxd/I2P-final-project.git
    mkvirtualenv --python=/usr/bin/python3.13 food-map
    cd ~/I2P-final-project
    pip install -r requirements.txt
