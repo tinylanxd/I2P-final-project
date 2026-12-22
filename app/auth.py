@@ -91,6 +91,9 @@ def login():
         if user and check_password_hash(user.password_hash, password):
             session.clear()
             session["user_id"] = user.id
+            # Keep the login for 31 days after the last visit (Flask's default),
+            # so closing the home-screen app does not log the user out.
+            session.permanent = True
             return redirect(url_for("main.home"))
 
         flash("用戶名或密碼錯誤", "error")

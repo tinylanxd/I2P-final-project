@@ -1,9 +1,11 @@
 import json
 import re
+import time
 import unittest
+from unittest import mock
 
 from app import create_app
-from app.location import Location, get_user_location
+from app.location import MAX_AGE, Location, get_user_location
 
 TEST_CONFIG = {
     "TESTING": True,
@@ -116,7 +118,27 @@ class LocationTestCase(unittest.TestCase):
             with self.subTest(stored=stored):
                 with self.client.session_transaction() as sess:
                     sess["location"] = stored
+                    sess["location_time"] = int(time.time())
                 self.assertIsNone(self.stored_location())
+
+    def test_location_is_forgotten_after_an_hour(self):
+        self.store(TAIPEI)
+        now = time.time()
+
+        with mock.patch("app.location.time.time", return_value=now + MAX_AGE - 60):
+            self.assertIsNotNone(self.stored_location())
+        with mock.patch("app.location.time.time", return_value=now + MAX_AGE + 60):
+            self.assertIsNone(self.stored_location())
+        # It was removed, not only hidden.
+        with self.client.session_transaction() as sess:
+            self.assertNotIn("location", sess)
+            self.assertNotIn("location_time", sess)
+
+    def test_location_without_a_time_is_forgotten(self):
+        with self.client.session_transaction() as sess:
+            sess["location"] = [25.0, 121.5, 10.0]
+
+        self.assertIsNone(self.stored_location())
 
     def test_pages_load_the_helper(self):
         html = self.client.get("/login").get_data(as_text=True)

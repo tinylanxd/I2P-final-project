@@ -1,6 +1,7 @@
 CLAUDE.md
 *.md
 !README.md
+!DEMO.md
 .venv/
 __pycache__/
 instance/
