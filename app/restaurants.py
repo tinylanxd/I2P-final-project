@@ -15,6 +15,7 @@ from flask import (
 )
 
 from .auth import login_required
+from .i18n import t
 from .location import get_user_location
 from .models import (
     PRICE_LEVELS,
@@ -95,29 +96,29 @@ def parse_stars(raw, comment):
     """Returns (stars or None, error). An empty rating means "no rating"."""
     if not raw:
         if comment:
-            return None, "請選擇評分星數才能留下評價內容"
+            return None, t("請選擇評分星數才能留下評價內容")
         return None, None
     if not re.fullmatch(r"[1-5]", raw):
-        return None, "評分必須是 1 到 5 顆星"
+        return None, t("評分必須是 1 到 5 顆星")
     return int(raw), None
 
 
 def validate(form, parsed):
     """Validate a form dict; fill `parsed` with typed values. Returns an error or None."""
     if not form["name"]:
-        return "請輸入餐廳名稱"
+        return t("請輸入餐廳名稱")
     for key, limit in LIMITS.items():
         if len(form[key]) > limit:
-            return f"{LABELS[key]}不能超過 {limit} 個字元"
+            return t("{field}不能超過 {limit} 個字元", field=t(LABELS[key]), limit=limit)
     if len(form["review_comment"]) > MAX_COMMENT:
-        return f"評價內容不能超過 {MAX_COMMENT} 個字元"
+        return t("評價內容不能超過 {limit} 個字元", limit=MAX_COMMENT)
     # .get: callers that build the dict themselves may leave visibility out.
     if form.get("visibility", "private") not in VISIBILITY_LABELS:
-        return "可見範圍不正確"
+        return t("可見範圍不正確")
 
     # Price level: optional, "" means "not sure".
     if form["price_level"] and form["price_level"] not in PRICE_CHOICES:
-        return "價位等級不正確"
+        return t("價位等級不正確")
     parsed["price_level"] = PRICE_CHOICES.get(form["price_level"])
 
     # Location: both coordinates or neither.
@@ -125,31 +126,31 @@ def validate(form, parsed):
         try:
             lat, lng = float(form["latitude"]), float(form["longitude"])
         except ValueError:
-            return "座標格式不正確，請重新取得位置"
+            return t("座標格式不正確，請重新取得位置")
         if not (
             math.isfinite(lat)
             and math.isfinite(lng)
             and -90 <= lat <= 90
             and -180 <= lng <= 180
         ):
-            return "座標超出範圍，請重新取得位置"
+            return t("座標超出範圍，請重新取得位置")
         parsed["latitude"], parsed["longitude"] = lat, lng
     else:
         parsed["latitude"] = parsed["longitude"] = None
 
     # Menu: blank rows were already dropped by read_form.
     if len(form["items"]) > MAX_ITEMS:
-        return f"最多只能新增 {MAX_ITEMS} 項餐點"
+        return t("最多只能新增 {limit} 項餐點", limit=MAX_ITEMS)
     items = []
     for item in form["items"]:
         if not item["name"]:
-            return "請輸入餐點名稱"
+            return t("請輸入餐點名稱")
         if len(item["name"]) > MAX_ITEM_NAME:
-            return f"餐點名稱不能超過 {MAX_ITEM_NAME} 個字元"
+            return t("餐點名稱不能超過 {limit} 個字元", limit=MAX_ITEM_NAME)
         price = None
         if item["price"]:
             if not re.fullmatch(r"[0-9]{1,5}", item["price"]):
-                return "價格必須是 0 到 99999 的整數"
+                return t("價格必須是 0 到 99999 的整數")
             price = int(item["price"])
         items.append((item["name"], price))
     parsed["items"] = items
@@ -393,9 +394,9 @@ def scope_query(scope, me, friend_ids=()):
 def parse_pick_filters(distance, prices):
     """Returns (max metres or None, set of price levels, error or None)."""
     if distance and distance not in DISTANCE_CHOICES:
-        return None, set(), "距離選項不正確"
+        return None, set(), t("距離選項不正確")
     if any(price not in PRICE_CHOICES for price in prices):
-        return None, set(), "價位選項不正確"
+        return None, set(), t("價位選項不正確")
     return DISTANCE_CHOICES.get(distance), {PRICE_CHOICES[p] for p in prices}, None
 
 
@@ -512,12 +513,12 @@ def pick():
     if drawn:
         max_m, levels, error = parse_pick_filters(distance, prices)
         if error is None and count_raw and count_raw not in COUNT_CHOICES:
-            error = "抽取數量不正確"
+            error = t("抽取數量不正確")
         origin = None
         if error is None and max_m is not None:
             location = get_user_location()
             if location is None:
-                error = "無法取得你的位置：請允許瀏覽器定位，或把距離改成「不限」"
+                error = t("無法取得你的位置：請允許瀏覽器定位，或把距離改成「不限」")
             else:
                 origin = (location.latitude, location.longitude)
         if error is None:
@@ -575,12 +576,12 @@ def new():
             set_my_review(restaurant, me, parsed["stars"], form["review_comment"])
             db.session.add(restaurant)
             db.session.commit()
-            flash("已新增餐廳", "success")
+            flash(t("已新增餐廳"), "success")
             return redirect(url_for("restaurants.index"))
         flash(error, "error")
 
     return render_template(
-        "restaurant_form.html", form=form, heading="新增餐廳", submit_label="新增"
+        "restaurant_form.html", form=form, heading=t("新增餐廳"), submit_label=t("新增")
     )
 
 
@@ -597,12 +598,12 @@ def edit(restaurant_id):
             apply_form(restaurant, form, parsed)
             set_my_review(restaurant, me, parsed["stars"], form["review_comment"])
             db.session.commit()
-            flash("已更新餐廳", "success")
+            flash(t("已更新餐廳"), "success")
             return redirect(url_for("restaurants.index"))
         flash(error, "error")
 
     return render_template(
-        "restaurant_form.html", form=form, heading="編輯餐廳", submit_label="儲存"
+        "restaurant_form.html", form=form, heading=t("編輯餐廳"), submit_label=t("儲存")
     )
 
 
@@ -625,7 +626,7 @@ def toggle_share(restaurant_id):
         abort(400)
     restaurant.visibility = value
     db.session.commit()
-    flash(SHARE_MESSAGES[value], "success")
+    flash(t(SHARE_MESSAGES[value]), "success")
     return back_to_list(restaurant.id)
 
 
@@ -639,10 +640,10 @@ def save_copy(restaurant_id):
         abort(404)
 
     if save_private_copy(source, me) is None:
-        flash("這間餐廳已在你的清單中", "error")
+        flash(t("這間餐廳已在你的清單中"), "error")
     else:
         db.session.commit()
-        flash("已存入我的清單", "success")
+        flash(t("已存入我的清單"), "success")
     return back_to_list(source.id)
 
 
@@ -697,7 +698,7 @@ def delete(restaurant_id):
     # Menu items, reviews and favorites are removed by the ORM cascade.
     db.session.delete(restaurant)
     db.session.commit()
-    flash("已刪除餐廳", "success")
+    flash(t("已刪除餐廳"), "success")
     return back_to_list()
 
 
@@ -712,7 +713,7 @@ def favorite(restaurant_id):
     if not exists:
         db.session.add(Favorite(user_id=me, restaurant_id=restaurant.id))
         db.session.commit()
-    flash("已加入收藏", "success")
+    flash(t("已加入收藏"), "success")
     return back_to_list(restaurant.id)
 
 
@@ -726,7 +727,7 @@ def unfavorite(restaurant_id):
         )
     )
     db.session.commit()
-    flash("已取消收藏", "success")
+    flash(t("已取消收藏"), "success")
     return back_to_list(restaurant_id)
 
 
@@ -738,16 +739,16 @@ def review(restaurant_id):
     comment = request.form.get("review_comment", "").strip()
     stars, error = parse_stars(request.form.get("stars", "").strip(), comment)
     if error is None and stars is None:
-        error = "請選擇評分星數"
+        error = t("請選擇評分星數")
     if error is None and len(comment) > MAX_COMMENT:
-        error = f"評價內容不能超過 {MAX_COMMENT} 個字元"
+        error = t("評價內容不能超過 {limit} 個字元", limit=MAX_COMMENT)
 
     if error:
         flash(error, "error")
     else:
         set_my_review(restaurant, me, stars, comment)
         db.session.commit()
-        flash("已送出評價", "success")
+        flash(t("已送出評價"), "success")
     return redirect(url_for("restaurants.detail", restaurant_id=restaurant.id))
 
 
@@ -758,5 +759,5 @@ def delete_review(restaurant_id):
     restaurant = get_visible(restaurant_id)
     set_my_review(restaurant, me, None, "")
     db.session.commit()
-    flash("已刪除我的評價", "success")
+    flash(t("已刪除我的評價"), "success")
     return redirect(url_for("restaurants.detail", restaurant_id=restaurant.id))

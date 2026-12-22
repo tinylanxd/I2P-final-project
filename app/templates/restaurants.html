@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% from "_macros.html" import summary, actions, friend_checkboxes %}
-{% block title %}{{ {'mine': '我的餐廳', 'public': '公用餐廳', 'favorites': '我的收藏', 'friends': '和好友一起'}[scope] }}{% endblock %}
+{% block title %}{{ {'mine': t('我的餐廳'), 'public': t('公用餐廳'), 'favorites': t('我的收藏'), 'friends': t('和好友一起')}[scope] }}{% endblock %}
 {% block content %}
 <div class="page">
   <form class="search" method="get" action="{{ url_for('restaurants.index') }}">
     <input type="hidden" name="scope" value="{{ scope }}">
-    <input name="q" value="{{ q }}" enterkeyhint="search" placeholder="搜尋名稱、分類、餐點或地址">
-    <button>搜尋</button>
+    <input name="q" value="{{ q }}" enterkeyhint="search" placeholder="{{ t('搜尋名稱、分類、餐點或地址') }}">
+    <button>{{ t('搜尋') }}</button>
     {% if scope == 'friends' %}
     {% if friends %}
-    {{ friend_checkboxes(friends, chosen_ids, '和哪些好友一起看（勾選後按「搜尋」）') }}
+    {{ friend_checkboxes(friends, chosen_ids, t('和哪些好友一起看（勾選後按「搜尋」）')) }}
     {% else %}
-    <p class="meta friend-picker-empty">你還沒有好友（對方同意好友邀請後才算好友），先到「👥 好友」找人吧</p>
+    <p class="meta friend-picker-empty">{{ t('你還沒有好友（對方同意好友邀請後才算好友），先到「👥 好友」找人吧') }}</p>
     {% endif %}
     {% endif %}
   </form>
@@ -21,23 +21,23 @@
 
   {% if scope == 'friends' %}
   <p class="meta">
-    {% if chosen_ids %}顯示你的全部餐廳，加上勾選好友公開或好友可見的餐廳
-    {% else %}還沒有勾選好友，目前只顯示你自己的餐廳{% endif %}
+    {% if chosen_ids %}{{ t('顯示你的全部餐廳，加上勾選好友公開或好友可見的餐廳') }}
+    {% else %}{{ t('還沒有勾選好友，目前只顯示你自己的餐廳') }}{% endif %}
   </p>
   {% endif %}
 
   <div class="cards">
   {% for r in restaurants %}
   <article class="item">
-    {{ summary(r, me, stats.get(r.id), '我的餐廳' if scope == 'friends' and r.user_id == me else '') }}
+    {{ summary(r, me, stats.get(r.id), t('我的餐廳') if scope == 'friends' and r.user_id == me else '') }}
     {{ actions(r, me, scope, fav_ids, saved_ids, '', chosen_ids) }}
   </article>
   {% else %}
   <p class="empty">
-    {% if q %}找不到符合的餐廳
-    {% elif scope == 'public' %}公用資料庫目前還沒有餐廳
-    {% elif scope == 'favorites' %}還沒有收藏，到餐廳按「♡ 收藏」加入吧
-    {% else %}還沒有餐廳，按上方「＋ 新增餐廳」開始吧{% endif %}
+    {% if q %}{{ t('找不到符合的餐廳') }}
+    {% elif scope == 'public' %}{{ t('公用資料庫目前還沒有餐廳') }}
+    {% elif scope == 'favorites' %}{{ t('還沒有收藏，到餐廳按「♡ 收藏」加入吧') }}
+    {% else %}{{ t('還沒有餐廳，按上方「＋ 新增餐廳」開始吧') }}{% endif %}
   </p>
   {% endfor %}
   </div>

@@ -9,6 +9,7 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 from sqlalchemy.exc import IntegrityError
 
 from .auth import login_required
+from .i18n import is_local_path, t
 from .models import FriendRequest, Friendship, User, db
 
 bp = Blueprint("social", __name__)
@@ -209,8 +210,7 @@ def make_friends(user_id, other_id):
 def back_to(user_id):
     """Return to the page the button was on, or to the user's profile."""
     target = request.form.get("next", "")
-    # Only same-site paths, so the form cannot send people to another site.
-    if target.startswith("/") and not target.startswith(("//", "/\\")):
+    if is_local_path(target):
         return redirect(target)
     return redirect(url_for("users.profile", user_id=user_id))
 
@@ -241,18 +241,18 @@ def social_helpers():
 def send_request(user_id):
     user = db.get_or_404(User, user_id)
     if user.id == g.user.id:
-        flash("不能加自己為好友", "error")
+        flash(t("不能加自己為好友"), "error")
         return back_to(user.id)
 
     current = relation(g.user.id, user.id)
     if current == FRIEND:
-        flash(f"你和 {user.display_name} 已經是好友", "success")
+        flash(t("你和 {name} 已經是好友", name=user.display_name), "success")
     elif current == RECEIVED:
         # They already asked us, so this counts as accepting.
         make_friends(g.user.id, user.id)
-        flash(f"你和 {user.display_name} 已成為好友", "success")
+        flash(t("你和 {name} 已成為好友", name=user.display_name), "success")
     elif current == SENT:
-        flash(f"已經送出好友邀請給 {user.display_name}，等待對方同意", "success")
+        flash(t("已經送出好友邀請給 {name}，等待對方同意", name=user.display_name), "success")
     else:
         db.session.add(FriendRequest(sender_id=g.user.id, receiver_id=user.id))
         try:
@@ -260,7 +260,7 @@ def send_request(user_id):
         except IntegrityError:
             # A double click raced us; the request already exists.
             db.session.rollback()
-        flash(f"已送出好友邀請給 {user.display_name}", "success")
+        flash(t("已送出好友邀請給 {name}", name=user.display_name), "success")
     return back_to(user.id)
 
 
@@ -271,11 +271,11 @@ def accept_request(user_id):
     # Only a request sent *to* the viewer can be accepted.
     if pending_request(user.id, g.user.id) is not None:
         make_friends(g.user.id, user.id)
-        flash(f"你和 {user.display_name} 已成為好友", "success")
+        flash(t("你和 {name} 已成為好友", name=user.display_name), "success")
     elif are_friends(g.user.id, user.id):
-        flash(f"你和 {user.display_name} 已經是好友", "success")
+        flash(t("你和 {name} 已經是好友", name=user.display_name), "success")
     else:
-        flash("找不到這個好友邀請，對方可能已經取消了", "error")
+        flash(t("找不到這個好友邀請，對方可能已經取消了"), "error")
     return back_to(user.id)
 
 
@@ -290,9 +290,9 @@ def decline_request(user_id):
     )
     db.session.commit()
     if result.rowcount:
-        flash(f"已拒絕 {user.display_name} 的好友邀請", "success")
+        flash(t("已拒絕 {name} 的好友邀請", name=user.display_name), "success")
     else:
-        flash("找不到這個好友邀請", "error")
+        flash(t("找不到這個好友邀請"), "error")
     return back_to(user.id)
 
 
@@ -307,9 +307,9 @@ def cancel_request(user_id):
     )
     db.session.commit()
     if result.rowcount:
-        flash(f"已取消送給 {user.display_name} 的好友邀請", "success")
+        flash(t("已取消送給 {name} 的好友邀請", name=user.display_name), "success")
     else:
-        flash("找不到這個好友邀請", "error")
+        flash(t("找不到這個好友邀請"), "error")
     return back_to(user.id)
 
 
@@ -325,9 +325,9 @@ def unfriend(user_id):
     )
     db.session.commit()
     if result.rowcount:
-        flash(f"已刪除好友 {user.display_name}", "success")
+        flash(t("已刪除好友 {name}", name=user.display_name), "success")
     else:
-        flash(f"你和 {user.display_name} 不是好友", "error")
+        flash(t("你和 {name} 不是好友", name=user.display_name), "error")
     return back_to(user.id)
 
 

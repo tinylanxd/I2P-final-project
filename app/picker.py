@@ -1,7 +1,9 @@
-"""Distance and drawing helpers for the random pick and home pages (no Flask here)."""
+"""Distance and drawing helpers for the random pick and home pages."""
 
 import math
 import random
+
+from .i18n import t
 
 EARTH_RADIUS_M = 6371000
 
@@ -26,8 +28,8 @@ def distance_m(lat1, lng1, lat2, lng2):
 
 def format_distance(metres):
     if metres < 1000:
-        return f"約 {round(metres)} 公尺"
-    return f"約 {metres / 1000:.1f} 公里"
+        return t("約 {distance} 公尺", distance=round(metres))
+    return t("約 {distance} 公里", distance=f"{metres / 1000:.1f}")
 
 
 def within_distance(restaurants, origin, max_m):

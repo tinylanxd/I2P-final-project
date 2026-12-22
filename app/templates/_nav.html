@@ -9,34 +9,36 @@
 {% macro nav_button(label, href, active, count=0) -%}
 <a class="button{{ '' if active else ' secondary' }}" href="{{ href }}"
    {%- if active %} aria-current="page"{% endif %}>{{ label }}
-   {%- if count %}<span class="nav-count" title="{{ count }} 個待處理的好友邀請">{{ count }}</span>{% endif %}</a>
+   {%- if count %}<span class="nav-count" title="{{ t('{n} 個待處理的好友邀請', n=count) }}">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 
 {# Mark the page as script-enabled before the bar is drawn, so phones never flash
    the full list before nav.js arrives. nav.js's onerror below undoes it. #}
 <script>document.documentElement.classList.add('nav-js');</script>
 <header class="site-nav">
-  <a class="brand" href="{{ url_for('main.home') }}">美食地圖</a>
-  <button type="button" class="secondary nav-toggle" aria-expanded="false" aria-controls="nav-menu">☰ 選單</button>
+  <a class="brand" href="{{ url_for('main.home') }}">{{ t('美食地圖') }}</a>
+  <button type="button" class="secondary nav-toggle" aria-expanded="false" aria-controls="nav-menu">{{ t('☰ 選單') }}</button>
   <div class="nav-menu" id="nav-menu">
-  <nav class="nav-main" aria-label="功能">
-    {{ nav_button('首頁', url_for('main.home'), here == 'main.home') }}
-    {{ nav_button('我的餐廳', url_for('restaurants.index', scope='mine'), list_scope == 'mine') }}
-    {{ nav_button('公用餐廳', url_for('restaurants.index', scope='public'), list_scope == 'public') }}
-    {{ nav_button('♥ 我的收藏', url_for('restaurants.index', scope='favorites'), list_scope == 'favorites') }}
-    {{ nav_button('＋ 新增餐廳', url_for('restaurants.new'), here == 'restaurants.new') }}
+  <nav class="nav-main" aria-label="{{ t('功能') }}">
+    {{ nav_button(t('首頁'), url_for('main.home'), here == 'main.home') }}
+    {{ nav_button(t('我的餐廳', context='nav'), url_for('restaurants.index', scope='mine'), list_scope == 'mine') }}
+    {{ nav_button(t('公用餐廳', context='nav'), url_for('restaurants.index', scope='public'), list_scope == 'public') }}
+    {{ nav_button(t('♥ 我的收藏'), url_for('restaurants.index', scope='favorites'), list_scope == 'favorites') }}
+    {{ nav_button(t('＋ 新增餐廳', context='nav'), url_for('restaurants.new'), here == 'restaurants.new') }}
     {# On the list page, draw from the scope being viewed. #}
-    {{ nav_button('🎲 隨機抽一間', url_for('restaurants.pick', scope=list_scope, friend=list_friends), here == 'restaurants.pick') }}
-    {{ nav_button('📍 附近餐廳', url_for('nearby.page'), here == 'nearby.page') }}
+    {{ nav_button(t('🎲 隨機抽一間', context='nav'), url_for('restaurants.pick', scope=list_scope, friend=list_friends), here == 'restaurants.pick') }}
+    {{ nav_button(t('📍 附近餐廳'), url_for('nearby.page'), here == 'nearby.page') }}
     {# One COUNT query per page: friend requests waiting for this user. #}
-    {{ nav_button('👥 好友', url_for('social.friends'), here == 'social.friends', received_request_count(g.user.id)) }}
+    {{ nav_button(t('👥 好友'), url_for('social.friends'), here == 'social.friends', received_request_count(g.user.id)) }}
   </nav>
   <div class="nav-user">
-    <a href="{{ url_for('users.profile', user_id=g.user.id) }}">我的個人頁</a>
+    <a href="{{ url_for('users.profile', user_id=g.user.id) }}">{{ t('我的個人頁') }}</a>
     <form method="post" action="{{ url_for('auth.logout') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="secondary">登出</button>
+      <button class="secondary">{{ t('登出') }}</button>
     </form>
+    {# Last, so it stays in the same place in both languages. #}
+    {% include "_language.html" %}
   </div>
   </div>
 </header>

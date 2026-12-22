@@ -7,6 +7,7 @@ only in the session). The OpenStreetMap search itself is in osm.py.
 from flask import Blueprint, current_app, render_template, request, session
 
 from .auth import login_required
+from .i18n import t
 from .location import get_user_location, is_number
 from .models import Restaurant, db
 from .osm import RADIUS_M, OsmError, search_nearby
@@ -86,7 +87,7 @@ def search():
     """GET /nearby/search?open_now=1 -> JSON list, using the position in the session."""
     location = get_user_location()
     if location is None:
-        return {"error": "沒有取得你的位置，請先允許瀏覽器定位"}, 400
+        return {"error": t("沒有取得你的位置，請先允許瀏覽器定位")}, 400
 
     open_now_only = request.args.get("open_now", "").lower() in ("1", "true", "on")
     try:
@@ -96,7 +97,7 @@ def search():
     except OsmError as error:
         # Log only the kind of error: the position must never end up in the logs.
         current_app.logger.warning("OpenStreetMap search failed: %s", error)
-        return {"error": "地圖服務暫時無法使用，請等一分鐘再試一次"}, 502
+        return {"error": t("地圖服務暫時無法使用，請等一分鐘再試一次")}, 502
 
     known = my_restaurant_rows(session["user_id"])
     for restaurant in restaurants:

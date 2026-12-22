@@ -20,7 +20,7 @@
     cards.forEach(function (card, index) { card.hidden = index !== 0; });
     buttons.hidden = cards.length === 0;
     done.hidden = cards.length !== 0;
-    left.textContent = cards.length ? ' 還剩 ' + cards.length + ' 間' : '';
+    left.textContent = cards.length ? ' ' + t('還剩 {n} 間', { n: cards.length }) : '';
   }
 
   // Move the card sideways; the hint on the side it moves towards fades in.
@@ -68,14 +68,14 @@
     if (result) {
       cards.shift();
       card.remove();
-      status.textContent = direction === 'dislike' ? '之後不會再推薦這間'
-        : result.saved ? '已加入我的餐廳'
-        : result.friends_only ? '好友限定的餐廳不能存成副本，已放進我的收藏'
-        : '已在你的餐廳清單中';
+      status.textContent = direction === 'dislike' ? t('之後不會再推薦這間')
+        : result.saved ? t('已加入我的餐廳')
+        : result.friends_only ? t('好友限定的餐廳不能存成副本，已放進我的收藏')
+        : t('已在你的餐廳清單中');
       show();
     } else {
       place(card, 0); // slide back
-      status.textContent = '沒有成功，請再試一次（如果一直失敗，請重新整理頁面）';
+      status.textContent = t('沒有成功，請再試一次（如果一直失敗，請重新整理頁面）');
     }
     busy = false;
   }

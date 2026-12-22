@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}登入{% endblock %}
-{% block nav %}{% endblock %}
+{% block title %}{{ t('登入') }}{% endblock %}
+{% block nav %}<nav class="top">{% include "_language.html" %}</nav>{% endblock %}
 {% block content %}
 <div class="auth-brand">
-  <span class="brand">美食地圖</span>
-  <p>記錄你喜歡的餐廳，和好友一起決定今天吃什麼</p>
+  <span class="brand">{{ t('美食地圖') }}</span>
+  <p>{{ t('記錄你喜歡的餐廳，和好友一起決定今天吃什麼') }}</p>
 </div>
 <form class="card" method="post">
-  <h1>登入</h1>
+  <h1>{{ t('登入') }}</h1>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label>用戶名
+  <label>{{ t('用戶名') }}
     <input name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
   </label>
-  <label>密碼
+  <label>{{ t('密碼') }}
     <input name="password" type="password" autocomplete="current-password" required>
   </label>
-  <button>登入</button>
-  <p>還沒有帳號？<a href="{{ url_for('auth.register') }}">註冊</a></p>
+  <button>{{ t('登入') }}</button>
+  <p>{{ t('還沒有帳號？') }}<a href="{{ url_for('auth.register') }}">{{ t('註冊') }}</a></p>
 </form>
 {% endblock %}

@@ -396,7 +396,7 @@ button.small {
 
 /* 導覽列的按鈕看起來像文字分頁，不像按鈕 */
 .site-nav .nav-main a.button {
-  padding: 6px 10px 18px;
+  padding: 6px 8px 18px;
   border: none;
   border-radius: 0;
   background: none;
@@ -414,7 +414,7 @@ button.small {
 }
 
 .nav-user {
-  gap: 16px;
+  gap: 12px;
   padding-bottom: 12px;
   font-size: 0.9rem;
 }
@@ -430,6 +430,62 @@ button.small {
 .nav-user button.secondary {
   padding: 4px 12px;
   font-size: 0.85rem;
+}
+
+/* The language button (_language.html) on the logged-out pages. */
+.top .language {
+  margin: 0;
+}
+
+.top .language button {
+  width: 72px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+}
+
+/* On a full-width bar every item has a fixed width that fits both languages, so
+   switching the language never moves a button. One column per link in _nav.html. */
+@media (min-width: 1081px) {
+  .site-nav {
+    flex-wrap: nowrap;
+    gap: 16px;
+  }
+
+  .site-nav .brand {
+    flex: none;
+    width: 106px;
+  }
+
+  .nav-main {
+    display: grid;
+    grid-template-columns: 46px 68px 68px 86px 80px 100px 88px 106px;
+    justify-content: space-between;
+    gap: 0;
+  }
+
+  .site-nav .nav-main a.button {
+    justify-content: center;
+    padding-right: 0;
+    padding-left: 0;
+    white-space: nowrap;
+  }
+
+  .nav-user {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  .nav-user > a {
+    width: 74px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .nav-user button.secondary {
+    width: 72px;
+    padding-right: 0;
+    padding-left: 0;
+  }
 }
 
 /* Pending friend requests next to the friends button in the bar. */

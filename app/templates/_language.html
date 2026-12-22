@@ -1,0 +1,9 @@
+{# The language button. It names the language you would switch to.
+   A page rendered by a POST-only address passes language_next, since that
+   address cannot be opened again with GET. #}
+{% set other = 'zh' if current_language() == 'en' else 'en' %}
+<form class="language" method="post" action="{{ url_for('language.switch') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="next" value="{{ language_next or request.full_path }}">
+  <button class="secondary" name="language" value="{{ other }}" lang="{{ 'en' if other == 'en' else 'zh-Hant' }}">{{ 'English' if other == 'en' else '中文' }}</button>
+</form>

@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% block title %}附近餐廳{% endblock %}
+{% block title %}{{ t('附近餐廳') }}{% endblock %}
 {% block content %}
 <div class="page">
   <div class="card wide pick-form" id="nearby"
        data-search-url="{{ url_for('nearby.search') }}"
        data-add-url="{{ url_for('nearby.add') }}">
-    <h1>📍 附近餐廳</h1>
-    <p class="meta">用 OpenStreetMap 找你附近 {{ '%g'|format(radius_km) }} 公里內的餐廳（直線距離），可以直接加入「我的餐廳」。</p>
-    <label class="check"><input type="checkbox" id="nearby-open"> 只顯示營業中</label>
-    <button type="button" id="nearby-search">📍 取得我的位置並搜尋</button>
+    <h1>{{ t('📍 附近餐廳') }}</h1>
+    <p class="meta">{{ t('用 OpenStreetMap 找你附近 {km} 公里內的餐廳（直線距離），可以直接加入「我的餐廳」。', km='%g'|format(radius_km)) }}</p>
+    <label class="check"><input type="checkbox" id="nearby-open"> {{ t('只顯示營業中') }}</label>
+    <button type="button" id="nearby-search">{{ t('📍 取得我的位置並搜尋') }}</button>
     <p class="meta" id="nearby-status" role="status" aria-live="polite"></p>
-    <p class="meta">資料由 OpenStreetMap 志工提供，很多店家沒有填營業時間，這些會標示「營業時間未知」，勾選「只顯示營業中」時不會出現。</p>
-    <p class="meta">資料來源：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap 貢獻者</a></p>
+    <p class="meta">{{ t('資料由 OpenStreetMap 志工提供，很多店家沒有填營業時間，這些會標示「營業時間未知」，勾選「只顯示營業中」時不會出現。') }}</p>
+    <p class="meta">{{ t('資料來源：') }}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">{{ t('© OpenStreetMap 貢獻者') }}</a></p>
   </div>
   <div id="nearby-list"></div>
 </div>
