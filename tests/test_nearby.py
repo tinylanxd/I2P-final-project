@@ -1,4 +1,6 @@
 import re
+import sys
+import threading
 import unittest
 from datetime import datetime
 from unittest.mock import MagicMock, patch
@@ -92,6 +94,7 @@ class OpeningHoursTestCase(unittest.TestCase):
 
 class SearchNearbyTestCase(unittest.TestCase):
     def search(self, elements, **kwargs):
+        osm.clear_memory()  # each search here brings its own elements
         with patch.object(osm, "fetch_elements", return_value=elements):
             return search_nearby(25.0, 121.5, now=THU_NOON, **kwargs)
 
@@ -145,7 +148,18 @@ class SearchNearbyTestCase(unittest.TestCase):
         self.assertEqual([r["name"] for r in only_open], ["營業"])
 
 
+def answer(body):
+    """A fake urlopen() result."""
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = body
+    return response
+
+
 class FetchTestCase(unittest.TestCase):
+    def setUp(self):
+        osm.clear_memory()
+        self.addCleanup(osm.clear_memory)
+
     def test_query_names_the_radius_and_the_place_types(self):
         query = osm.build_query(25.0, 121.5, 1500)
 
@@ -218,6 +232,158 @@ class FetchTestCase(unittest.TestCase):
                 with patch.object(osm, "urlopen", **case):
                     with self.assertRaises(OsmError):
                         osm.fetch_elements(25.0, 121.5)
+
+    def fetch(self, behaviour):
+        """Fetch with one behaviour per server: bytes, an error, or a function.
+
+        Returns the elements (None if every server failed) and the URLs asked.
+        """
+        asked = []
+
+        def fake_urlopen(request, timeout):
+            asked.append(request.full_url)
+            action = behaviour[osm.OVERPASS_URLS.index(request.full_url)]
+            if callable(action):
+                action = action()
+            if isinstance(action, Exception):
+                raise action
+            return answer(action)
+
+        with patch.object(osm, "urlopen", side_effect=fake_urlopen):
+            try:
+                elements = osm.fetch_elements(25.0, 121.5)
+            except OsmError:
+                elements = None
+        return elements, asked
+
+    def test_a_slow_server_does_not_hold_up_the_next_one(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def hang():
+            release.wait(10)
+            return TimeoutError()
+
+        with patch.object(osm, "NEXT_SERVER_AFTER_S", 0.05):
+            elements, asked = self.fetch([hang, b'{"elements": [{"id": 2}]}', TimeoutError()])
+
+        self.assertEqual(elements, [{"id": 2}])
+        self.assertEqual(asked, list(osm.OVERPASS_URLS[:2]))
+
+    def test_a_slow_server_may_still_win(self):
+        second_asked = threading.Event()
+
+        def slow():
+            second_asked.wait(10)
+            return b'{"elements": [{"id": 1}]}'
+
+        def fail():
+            second_asked.set()
+            return TimeoutError()
+
+        with patch.object(osm, "NEXT_SERVER_AFTER_S", 0.05):
+            elements, _ = self.fetch([slow, fail, TimeoutError()])
+
+        self.assertEqual(elements, [{"id": 1}])
+
+    def test_a_server_that_just_failed_is_skipped_for_a_while(self):
+        good = b'{"elements": [{"id": 1}]}'
+        self.fetch([TimeoutError(), good, good])
+
+        _, soon = self.fetch([good, good, good])
+        with patch.object(osm, "SKIP_FAILED_S", 0):
+            _, later = self.fetch([good, good, good])
+
+        self.assertEqual(soon, [osm.OVERPASS_URLS[1]])
+        self.assertEqual(later, [osm.OVERPASS_URLS[0]])
+
+    def test_failed_servers_are_asked_again_when_nothing_else_is_left(self):
+        good = b'{"elements": [{"id": 1}]}'
+        self.assertIsNone(self.fetch([TimeoutError()] * 3)[0])
+
+        elements, asked = self.fetch([good, good, good])
+
+        self.assertEqual(elements, [{"id": 1}])
+        self.assertEqual(asked, [osm.OVERPASS_URLS[0]])
+
+    def test_no_threads_are_used_inside_uwsgi(self):
+        good = b'{"elements": [{"id": 1}]}'
+        with patch.dict(sys.modules, {"uwsgi": MagicMock()}):
+            with patch.object(osm.threading, "Thread", side_effect=AssertionError):
+                elements, asked = self.fetch([TimeoutError(), good, good])
+
+        self.assertEqual(elements, [{"id": 1}])
+        self.assertEqual(asked, list(osm.OVERPASS_URLS[:2]))
+
+
+class CacheTestCase(unittest.TestCase):
+    def setUp(self):
+        osm.clear_memory()
+        self.addCleanup(osm.clear_memory)
+        patcher = patch.object(osm, "fetch_elements", return_value=[element("拉麵店", *NEAR)])
+        self.fetch = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def north(self, metres):
+        return 25.0 + metres / METRES_PER_DEGREE_LAT
+
+    def test_a_search_close_by_reuses_the_answer_with_fresh_distances(self):
+        first = search_nearby(25.0, 121.5, now=THU_NOON)
+        second = search_nearby(self.north(90), 121.5, now=THU_NOON)
+
+        self.fetch.assert_called_once()
+        self.assertAlmostEqual(first[0]["distance_m"], 300, delta=1)
+        self.assertAlmostEqual(second[0]["distance_m"], 210, delta=1)
+
+    def test_opening_hours_are_checked_again(self):
+        self.fetch.return_value = [element("店", *NEAR, opening_hours="Mo-Su 09:00-18:00")]
+
+        self.assertTrue(search_nearby(25.0, 121.5, now=THU_NOON)[0]["open_now"])
+        self.assertFalse(search_nearby(25.0, 121.5, now=THU_2300)[0]["open_now"])
+        self.fetch.assert_called_once()
+
+    def test_a_search_further_away_asks_again(self):
+        search_nearby(25.0, 121.5)
+        search_nearby(self.north(110), 121.5)
+
+        self.assertEqual(self.fetch.call_count, 2)
+
+    def test_the_query_is_wider_but_the_results_are_not(self):
+        self.fetch.return_value = [element("邊緣", self.north(1550), 121.5)]
+
+        self.assertEqual(search_nearby(25.0, 121.5), [])
+        self.assertEqual(self.fetch.call_args.args, (25.0, 121.5, 1600))
+        # Now within 1.5 km, thanks to the wider query.
+        self.assertEqual(len(search_nearby(self.north(90), 121.5)), 1)
+        self.fetch.assert_called_once()
+
+    def test_old_answers_are_dropped(self):
+        search_nearby(25.0, 121.5)
+        with patch.object(osm, "CACHE_MAX_AGE_S", 0):
+            search_nearby(25.0, 121.5)
+
+        self.assertEqual(self.fetch.call_count, 2)
+
+    def test_failures_and_empty_answers_are_not_kept(self):
+        self.fetch.side_effect = OsmError("down")
+        with self.assertRaises(OsmError):
+            search_nearby(25.0, 121.5)
+        self.fetch.side_effect = None
+        self.fetch.return_value = []
+        search_nearby(25.0, 121.5)
+        search_nearby(25.0, 121.5)
+
+        self.assertEqual(self.fetch.call_count, 3)
+
+    def test_only_the_newest_places_are_kept(self):
+        with patch.object(osm, "CACHE_MAX_ENTRIES", 2):
+            for metres in (0, 1000, 2000):
+                search_nearby(self.north(metres), 121.5)
+            search_nearby(self.north(2000), 121.5)
+            self.assertEqual(self.fetch.call_count, 3)
+            search_nearby(25.0, 121.5)
+
+        self.assertEqual(self.fetch.call_count, 4)
 
 
 class NearbyPageTestCase(unittest.TestCase):

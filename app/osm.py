@@ -8,7 +8,12 @@ OpenStreetMap, so we cannot tell) and osm_id.
 """
 
 import json
+import queue
 import re
+import sys
+import threading
+import time
+import zlib
 from datetime import datetime, timedelta, timezone
 from http.client import HTTPException
 from urllib.parse import urlencode, urlsplit
@@ -17,16 +22,26 @@ from urllib.request import Request, urlopen
 from .i18n import t
 from .picker import distance_m, format_distance
 
-# Public Overpass servers, tried in order. The main one is often busy, or limits
-# how many queries one address may send, so the next one steps in. Every query
-# sends the searched position to the server it is tried on.
+# Public Overpass servers, in order of preference. Each one is often busy, or
+# limits how many queries one address may send, so the next one steps in (see
+# fetch_elements). Every query sends the searched position to the servers asked.
 OVERPASS_URLS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
     "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 )
 REQUEST_TIMEOUT_S = 15
+# Ask the next server too when there is no answer after this long.
+NEXT_SERVER_AFTER_S = 4
+# A server that failed is only a last resort for this long.
+SKIP_FAILED_S = 3 * 60
 RADIUS_M = 1500
+
+# Found places are reused for searches this close to an earlier one. Only the
+# position and the OpenStreetMap data are kept, in memory: no user, no disk, no log.
+CACHE_DISTANCE_M = 100
+CACHE_MAX_AGE_S = 24 * 60 * 60
+CACHE_MAX_ENTRIES = 50
 # OpenStreetMap "amenity" values we search for, and the label we show.
 AMENITIES = {"restaurant": "餐廳", "cafe": "咖啡廳", "fast_food": "速食店"}
 USER_AGENT = "I2P-final-project/1.0 (class project)"
@@ -146,25 +161,129 @@ def _describe(error):
     return f"HTTP {code}" if code else type(error).__name__
 
 
-def fetch_elements(lat, lon, radius_m=RADIUS_M):
-    """The OpenStreetMap elements around a point; tries each server in turn."""
-    body = urlencode({"data": build_query(lat, lon, radius_m)}).encode()
-    problems = []
-    for url in OVERPASS_URLS:
-        request = Request(url, data=body, headers={"User-Agent": USER_AGENT})
+_lock = threading.Lock()  # guards the two below
+_failed_at = {}  # server URL -> time.monotonic() of its last failure
+_cache = []  # (time.monotonic(), lat, lon, radius_m, compressed elements), oldest first
+
+
+def clear_memory():
+    """Forget the cached places and which servers failed (used by the tests)."""
+    with _lock:
+        _failed_at.clear()
+        _cache.clear()
+
+
+def _threads_work():
+    """uWSGI (used by PythonAnywhere) does not run threads by default: a search
+    that waits for one would hang. The uwsgi module only exists inside uWSGI."""
+    return "uwsgi" not in sys.modules
+
+
+def _ask(url, body):
+    """(elements, None) from one server, or (None, description of the problem)."""
+    request = Request(url, data=body, headers={"User-Agent": USER_AGENT})
+    try:
+        with urlopen(request, timeout=REQUEST_TIMEOUT_S) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("unexpected answer")
+        # An overloaded server may answer 200 with an error note and no data.
+        if "runtime error" in str(data.get("remark", "")):
+            raise ValueError("the server reported an error")
+    except (OSError, ValueError, HTTPException) as exc:
+        with _lock:
+            _failed_at[url] = time.monotonic()
+        # Only the server name and the kind of error are kept, never the position.
+        return None, f"{urlsplit(url).hostname}: {_describe(exc)}"
+    with _lock:
+        _failed_at.pop(url, None)
+    return data.get("elements", []), None
+
+
+def _ask_in_turn(urls, body, problems):
+    """The first good answer, or None. Asks one server at a time."""
+    for url in urls:
+        elements, problem = _ask(url, body)
+        if problem is None:
+            return elements
+        problems.append(problem)
+    return None
+
+
+def _ask_overlapping(urls, body, problems):
+    """The first good answer, or None. The next server is asked as soon as one
+    fails, or after NEXT_SERVER_AFTER_S, while the slow one may still answer."""
+    answers = queue.Queue()
+
+    def work(url):
         try:
-            with urlopen(request, timeout=REQUEST_TIMEOUT_S) as response:
-                data = json.loads(response.read().decode("utf-8"))
-            if not isinstance(data, dict):
-                raise ValueError("unexpected answer")
-            # An overloaded server may answer 200 with an error note and no data.
-            if "runtime error" in str(data.get("remark", "")):
-                raise ValueError("the server reported an error")
-            return data.get("elements", [])
-        except (OSError, ValueError, HTTPException) as exc:
-            # Only the server name and the kind of error are kept, never the position.
-            problems.append(f"{urlsplit(url).hostname}: {_describe(exc)}")
+            answers.put(_ask(url, body))
+        except Exception as exc:  # a bug must not leave the search waiting forever
+            answers.put((None, f"{urlsplit(url).hostname}: {_describe(exc)}"))
+
+    waiting = list(urls)
+    running = 0
+    while waiting or running:
+        if waiting:
+            threading.Thread(target=work, args=(waiting.pop(0),), daemon=True).start()
+            running += 1
+        try:
+            elements, problem = answers.get(timeout=NEXT_SERVER_AFTER_S if waiting else None)
+        except queue.Empty:
+            continue
+        running -= 1
+        if problem is None:
+            return elements
+        problems.append(problem)
+    return None
+
+
+def fetch_elements(lat, lon, radius_m=RADIUS_M):
+    """The OpenStreetMap elements around a point, from the first server that answers.
+
+    Servers that failed in the last SKIP_FAILED_S are asked only when all the
+    others fail too.
+    """
+    body = urlencode({"data": build_query(lat, lon, radius_m)}).encode()
+    now = time.monotonic()
+    with _lock:
+        failed = [
+            url for url in OVERPASS_URLS
+            if url in _failed_at and now - _failed_at[url] < SKIP_FAILED_S
+        ]
+    healthy = [url for url in OVERPASS_URLS if url not in failed]
+    ask = _ask_overlapping if _threads_work() else _ask_in_turn
+    problems = []
+    for urls in (healthy, failed):
+        elements = ask(urls, body, problems)
+        if elements is not None:
+            return elements
     raise OsmError("; ".join(problems))
+
+
+def nearby_elements(lat, lon, radius_m=RADIUS_M):
+    """Like fetch_elements, but reuses an earlier answer for (almost) the same place.
+
+    The elements may lie up to CACHE_DISTANCE_M outside the radius: the query asks
+    for a slightly larger circle, so that it still covers a search nearby.
+    """
+    now = time.monotonic()
+    with _lock:
+        _cache[:] = [entry for entry in _cache if now - entry[0] < CACHE_MAX_AGE_S]
+        for _, cached_lat, cached_lon, cached_radius, packed in reversed(_cache):
+            if (
+                cached_radius == radius_m
+                and distance_m(lat, lon, cached_lat, cached_lon) <= CACHE_DISTANCE_M
+            ):
+                return json.loads(zlib.decompress(packed))
+    elements = fetch_elements(lat, lon, radius_m + CACHE_DISTANCE_M)
+    if elements:  # an empty answer may be a server problem, so ask again next time
+        # Compressed, because a city centre has thousands of places.
+        packed = zlib.compress(json.dumps(elements).encode())
+        with _lock:
+            _cache.append((now, lat, lon, radius_m, packed))
+            del _cache[:-CACHE_MAX_ENTRIES]
+    return elements
 
 
 def _address(tags):
@@ -197,7 +316,7 @@ def search_nearby(lat, lon, radius_m=RADIUS_M, open_now_only=False, now=None):
     """
     now = now or datetime.now(TAIWAN_TZ)
     results = []
-    for element in fetch_elements(lat, lon, radius_m):
+    for element in nearby_elements(lat, lon, radius_m):
         tags = element.get("tags", {})
         name = tags.get("name") or tags.get("name:zh") or tags.get("name:en")
         coordinates = _coordinates(element)
