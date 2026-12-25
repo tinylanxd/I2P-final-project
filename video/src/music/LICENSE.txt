@@ -1,0 +1,5 @@
+funky-house.wav
+曲名：Funky House　作者：Of Far Different Nature
+來源：https://opengameart.org/content/funky-house （2026-12-25 下載）
+授權：CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ ，可自由使用與修改，不需標示作者
+修改：速度由 128 調為 120 BPM，剪接成 45 秒
