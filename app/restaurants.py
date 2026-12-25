@@ -17,6 +17,7 @@ from flask import (
 from .auth import login_required
 from .i18n import t
 from .location import get_user_location
+from .maps import map_url
 from .models import (
     PRICE_LEVELS,
     VISIBILITY_LABELS,
@@ -69,6 +70,7 @@ def share_price_levels(state):
     # A global, not a context variable, so imported macros can use it too.
     state.app.jinja_env.globals["PRICE_LEVELS"] = PRICE_LEVELS
     state.app.jinja_env.globals["VISIBILITY_LABELS"] = VISIBILITY_LABELS
+    state.app.jinja_env.globals["map_url"] = map_url
 
 
 # ---------------------------------------------------------------- helpers

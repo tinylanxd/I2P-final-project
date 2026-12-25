@@ -102,6 +102,7 @@ class ProfilePageTests(UsersTestCase):
 
     def test_settings_require_login(self):
         self.register()
+        self.logout()
 
         self.assertEqual(self.client.get("/settings", follow_redirects=True).request.path, "/login")
         for path in ["/settings/profile", "/settings/username", "/settings/password"]:

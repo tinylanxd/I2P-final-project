@@ -10,6 +10,7 @@ from flask import Blueprint, current_app, render_template, request, session
 from .auth import login_required
 from .i18n import t
 from .location import get_user_location, is_number
+from .maps import map_url
 from .models import Restaurant, db
 from .osm import RADIUS_M, SAVED_AFTER_S, OsmError, search_nearby, search_saved
 from .picker import distance_m
@@ -107,6 +108,12 @@ def search():
 
     known = my_restaurant_rows(session["user_id"])
     for restaurant in restaurants:
+        restaurant["map_url"] = map_url(
+            restaurant["name"],
+            restaurant["address"],
+            restaurant["latitude"],
+            restaurant["longitude"],
+        )
         restaurant["already_added"] = already_in_list(
             known,
             fit(restaurant["name"], "name"),

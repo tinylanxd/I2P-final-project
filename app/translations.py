@@ -87,7 +87,7 @@ ENGLISH = SCRIPT_ENGLISH | {
     "用戶名不能超過 {limit} 個字元": "The username can be at most {limit} characters",
     "請輸入密碼": "Please enter a password",
     "這個用戶名已被使用": "This username is already taken",
-    "註冊成功，請登入": "Your account is ready. Please log in.",
+    "註冊成功，歡迎使用美食地圖": "Your account is ready. Welcome to Food Map!",
     "用戶名或密碼錯誤": "Wrong username or password",
     # Home
     "今天吃什麼？": "What to eat today?",
@@ -107,6 +107,7 @@ ENGLISH = SCRIPT_ENGLISH | {
     "每人 150 元以下": "Under NT$150 per person",
     "每人 150–300 元": "NT$150–300 per person",
     "每人 300 元以上": "Over NT$300 per person",
+    "✎ 寫評價": "✎ Write a review",
     "🗺 在地圖開啟": "🗺 Open in maps",
     "已公開": "Public",
     "好友可見": "Friends only",

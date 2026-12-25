@@ -87,7 +87,7 @@ macOS / Linux：把 `python` 換成 `python3`，把 `.venv\Scripts\python` 換�
 
 6. 在 **Static files** 新增一筆：URL 填 `/static/`，Directory 填 `/home/ianlan/I2P-final-project/app/static`。
 7. 打開 **Force HTTPS**，再按最上面的 **Reload**。
-8. 打開網址，註冊一個帳號並登入，確認可以使用。
+8. 打開網址，註冊一個帳號（註冊後會自動登入），確認可以使用。
 
 ### 更新網站
 

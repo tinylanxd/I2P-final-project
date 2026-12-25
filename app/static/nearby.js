@@ -56,7 +56,7 @@
       var head = el('div', 'item-head');
       var title = el('h2');
       var link = el('a', '', r.name);
-      link.href = 'https://www.google.com/maps?q=' + Number(r.latitude) + ',' + Number(r.longitude);
+      link.href = r.map_url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       title.appendChild(link);

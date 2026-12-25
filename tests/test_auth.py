@@ -31,13 +31,21 @@ class AuthTestCase(unittest.TestCase):
         response = self.post("/register", password="secret")
 
         self.assertIn("註冊成功", response.get_data(as_text=True))
-        self.assertEqual(response.request.path, "/login")
+        self.assertEqual(response.request.path, "/home")
         users = self.users()
         self.assertEqual(len(users), 1)
         self.assertNotIn("secret", users[0].password_hash)
 
-    def test_register_does_not_log_in(self):
-        self.post("/register")
+    def test_register_logs_in(self):
+        response = self.client.post(
+            "/register", data={"username": "alice", "password": "pw"}
+        )
+
+        self.assertIn("expires=", response.headers["Set-Cookie"].lower())
+        self.assertEqual(self.client.get("/restaurants/").status_code, 200)
+
+    def test_failed_register_does_not_log_in(self):
+        self.post("/register", username="")
 
         self.assertEqual(self.client.get("/restaurants/").status_code, 302)
 

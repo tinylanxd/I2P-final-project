@@ -1,6 +1,8 @@
 import unittest
+from urllib.parse import quote
 
 from app import create_app
+from app.maps import map_url
 from app.models import Favorite, MenuItem, Restaurant, Review, User, db
 
 
@@ -226,13 +228,30 @@ class DetailsTestCase(unittest.TestCase):
         by_name = {r.name: r.id for r in self.query(Restaurant)}
 
         with_coordinates = self.text(self.detail(self.alice, by_name["有座標"]))
-        self.assertIn("maps?q=25.033964,121.564468", with_coordinates)
+        self.assertIn(
+            f"maps/search/{quote('有座標 測試路 1 號', safe='')}/@25.033964,121.564468,17z", with_coordinates
+        )
         address_only = self.text(self.detail(self.alice, by_name["只有地址"]))
-        self.assertIn("query=%E4%BF%A1%E7%BE%A9%E8%B7%AF", address_only)
+        self.assertIn(f"query={quote('只有地址 信義路')}", address_only)
         nothing = self.text(self.detail(self.alice, by_name["什麼都沒有"]))
         self.assertNotIn("在地圖開啟", nothing)
 
+    def test_map_url_without_a_name_is_a_pin(self):
+        self.assertEqual(
+            map_url("", "信義路", 25.0, 121.5), "https://www.google.com/maps?q=25.0,121.5"
+        )
+        self.assertIsNone(map_url("店名"))
+        self.assertIn("A%2FB%26C", map_url("A/B&C", "", 25.0, 121.5))
+
     # ---- star ratings ----
+
+    def test_cards_link_to_the_review_form(self):
+        self.add(self.alice)
+        rid = self.restaurant().id
+
+        self.assertIn(f'href="/restaurants/{rid}#my-review"', self.page(self.alice))
+        html = self.text(self.detail(self.alice, rid))
+        self.assertLess(html.index('id="my-review"'), html.index("<h2>菜單</h2>"))
 
     def test_rating_from_the_form_creates_a_review(self):
         self.add(self.alice, stars="5", review_comment="很好吃")
