@@ -81,7 +81,7 @@ class SeedDemoTestCase(unittest.TestCase):
 
     def test_existing_demo_username_blocks_seeding(self):
         self.app.test_client().post(
-            "/register", data={"username": "foodie", "password": "mine"}
+            "/register", data={"username": "foodie", "password": "mine-mine"}
         )
 
         output = self.seed()

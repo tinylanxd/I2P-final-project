@@ -14,7 +14,7 @@ from flask import (
 )
 from PIL import Image, ImageOps
 from sqlalchemy.exc import IntegrityError
-from werkzeug.security import generate_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from .auth import login_required, validate_password, validate_username
 from .i18n import t
@@ -172,7 +172,13 @@ def update_username():
 @login_required
 def update_password():
     password = request.form.get("password", "")
-    error = validate_password(password)
+    error = None
+    if not check_password_hash(
+        g.user.password_hash, request.form.get("current_password", "")
+    ):
+        error = t("目前的密碼不正確")
+    if error is None:
+        error = validate_password(password)
     if error is None and password != request.form.get("confirm_password", ""):
         error = t("兩次輸入的密碼不一樣")
 

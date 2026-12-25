@@ -34,7 +34,7 @@ class HomeTestCase(unittest.TestCase):
 
     def logged_in_client(self, username):
         client = self.app.test_client()
-        data = {"username": username, "password": "pw"}
+        data = {"username": username, "password": "password1"}
         client.post("/register", data=data)
         client.post("/login", data=data)
         return client

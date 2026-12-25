@@ -24,7 +24,7 @@ class PwaTestCase(unittest.TestCase):
         self.client = self.app.test_client()
 
     def login(self):
-        data = {"username": "alice", "password": "pw"}
+        data = {"username": "alice", "password": "password1"}
         self.client.post("/register", data=data)
         return self.client.post("/login", data=data)
 
@@ -83,7 +83,7 @@ class PwaTestCase(unittest.TestCase):
         self.assertAlmostEqual(left, timedelta(days=31), delta=timedelta(minutes=5))
 
     def test_failed_login_does_not_start_a_long_session(self):
-        self.client.post("/login", data={"username": "nobody", "password": "pw"})
+        self.client.post("/login", data={"username": "nobody", "password": "password1"})
 
         self.assertIsNone(self.client.get_cookie("session").expires)
 

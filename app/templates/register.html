@@ -12,8 +12,8 @@
   <label>{{ t('用戶名') }}
     <input name="username" maxlength="30" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
   </label>
-  <label>{{ t('密碼') }}
-    <input name="password" type="password" autocomplete="new-password" required>
+  <label>{{ t('密碼（至少 8 個字元）') }}
+    <input name="password" type="password" minlength="8" autocomplete="new-password" required>
   </label>
   <button>{{ t('註冊') }}</button>
   <p>{{ t('已經有帳號？') }}<a href="{{ url_for('auth.login') }}">{{ t('登入') }}</a></p>

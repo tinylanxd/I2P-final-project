@@ -33,7 +33,7 @@ class FriendsTestCase(unittest.TestCase):
         self.clients = {}
         for name in USERS:
             client = self.app.test_client()
-            data = {"username": name, "password": "pw"}
+            data = {"username": name, "password": "password1"}
             client.post("/register", data=data)
             client.post("/login", data=data)
             self.clients[name] = client
@@ -705,13 +705,13 @@ class SchemaUpgradeTests(unittest.TestCase):
 
     def login(self, app, name):
         client = app.test_client()
-        client.post("/login", data={"username": name, "password": "pw"})
+        client.post("/login", data={"username": name, "password": "password1"})
         return client
 
     def test_old_rows_keep_private_and_public(self):
         app = self.make_app()
         for name in ("alice", "bob"):
-            app.test_client().post("/register", data={"username": name, "password": "pw"})
+            app.test_client().post("/register", data={"username": name, "password": "password1"})
         alice = self.login(app, "alice")
         bob = self.login(app, "bob")
         address = {"address": "測試路 1 號"}

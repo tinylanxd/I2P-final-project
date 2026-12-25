@@ -45,8 +45,8 @@ class SchemaUpgradeTests(unittest.TestCase):
     def test_adds_missing_nullable_column_and_keeps_data(self):
         app = self.make_app()
         client = app.test_client()
-        client.post("/register", data={"username": "alice", "password": "pw"})
-        client.post("/login", data={"username": "alice", "password": "pw"})
+        client.post("/register", data={"username": "alice", "password": "password1"})
+        client.post("/login", data={"username": "alice", "password": "password1"})
         client.post("/restaurants/new", data={"name": "老店", "address": "測試路 1 號"})
         self.close_connections()
 
@@ -60,7 +60,7 @@ class SchemaUpgradeTests(unittest.TestCase):
         self.assertIn("price_level", self.columns("restaurant"))
 
         client = app.test_client()
-        client.post("/login", data={"username": "alice", "password": "pw"})
+        client.post("/login", data={"username": "alice", "password": "password1"})
         response = client.get("/restaurants/?scope=mine")
         self.assertEqual(response.status_code, 200)
         self.assertIn("老店", response.get_data(as_text=True))

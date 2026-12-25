@@ -140,6 +140,7 @@ pip install -r requirements.txt
 ## 資料庫與設定
 
 - 第一次啟動時會自動建立 SQLite 資料庫 `instance/app.db`。`instance/` 資料夾不會上傳到 GitHub。
+- 密碼至少要 8 個字元（以前設定的短密碼仍可登入）。同一個用戶名連續登入失敗 5 次，要等 1 分鐘才能再試；次數只存在記憶體，重新啟動網站就會歸零。
 - 如果 pull 下來的程式改了資料表（例如新增欄位），請先刪除 `instance/app.db` 再啟動。舊的帳號和資料會消失。
 - 可選的環境變數：
   - `DATABASE_URL`：改用其他資料庫，預設為 `sqlite:///app.db`。

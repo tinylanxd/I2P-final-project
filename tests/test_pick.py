@@ -86,7 +86,7 @@ class PickPageTestCase(unittest.TestCase):
 
     def logged_in_client(self, username):
         client = self.app.test_client()
-        data = {"username": username, "password": "pw"}
+        data = {"username": username, "password": "password1"}
         client.post("/register", data=data)
         client.post("/login", data=data)
         return client
@@ -119,6 +119,14 @@ class PickPageTestCase(unittest.TestCase):
         return seen
 
     # ---- price level in the restaurant form ----
+
+    def test_dice_roll_only_with_results(self):
+        self.assertNotIn('class="dice"', self.html(self.alice, "/restaurants/pick"))
+        self.assertNotIn('class="dice"', self.pick(self.alice))
+        self.alice.post("/restaurants/new", data={"name": "甲", "address": "路"})
+        html = self.pick(self.alice)
+        self.assertEqual(html.count('class="dice"'), 1)
+        self.assertIn('id="pick-results"', html)
 
     def test_price_level_is_saved(self):
         for value, expected in [("1", 1), ("2", 2), ("3", 3), ("", None)]:

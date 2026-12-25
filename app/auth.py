@@ -15,10 +15,12 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from .i18n import t
 from .models import User, db
+from .throttle import clear_failures, record_failure, seconds_to_wait
 
 bp = Blueprint("auth", __name__)
 
 MAX_USERNAME_LENGTH = 30
+MIN_PASSWORD_LENGTH = 8
 
 
 @bp.before_app_request
@@ -51,6 +53,9 @@ def validate_username(username):
 def validate_password(password):
     if not password.strip():
         return t("請輸入密碼")
+    # Only for new passwords: older, shorter ones still work for logging in.
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return t("密碼至少要 {limit} 個字元", limit=MIN_PASSWORD_LENGTH)
     return None
 
 
@@ -96,12 +101,18 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
+        wait = seconds_to_wait(username)
+        if wait:
+            flash(t("登入失敗太多次，請等 {n} 秒後再試", n=wait), "error")
+            return render_template("login.html"), 429
         user = db.session.scalar(db.select(User).filter_by(username=username))
 
         if user and check_password_hash(user.password_hash, password):
+            clear_failures(username)
             log_in(user)
             return redirect(url_for("main.home"))
 
+        record_failure(username)
         flash(t("用戶名或密碼錯誤"), "error")
 
     return render_template("login.html")

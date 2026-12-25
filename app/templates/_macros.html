@@ -111,6 +111,10 @@
 <div class="actions">
   {% if r.user_id == me %}
     <a class="button secondary" href="{{ url_for('restaurants.edit', restaurant_id=r.id) }}">{{ t('編輯') }}</a>
+    {# The less used buttons share one menu, so the cards stay tidy. #}
+    <details class="manage">
+    <summary class="button secondary">{{ t('⋯ 管理') }}</summary>
+    <div class="actions">
     {# One button for each visibility the restaurant does not have yet. #}
     <form method="post" action="{{ url_for('restaurants.toggle_share', restaurant_id=r.id) }}">
       {{ hidden(scope, return_to, friend_ids) }}
@@ -123,6 +127,8 @@
       {{ hidden(scope, '', friend_ids) }}
       <button class="danger">{{ t('刪除') }}</button>
     </form>
+    </div>
+    </details>
   {% elif r.id in saved_ids %}
     <button class="secondary" disabled>{{ t('已存入我的清單') }}</button>
   {% elif r.is_public %}

@@ -32,10 +32,10 @@ class UsersTestCase(unittest.TestCase):
         )
         self.client = self.app.test_client()
 
-    def register(self, username="alice", password="pw"):
+    def register(self, username="alice", password="password1"):
         self.client.post("/register", data={"username": username, "password": password})
 
-    def login(self, username="alice", password="pw"):
+    def login(self, username="alice", password="password1"):
         return self.client.post(
             "/login",
             data={"username": username, "password": password},
@@ -194,29 +194,51 @@ class PasswordTests(UsersTestCase):
         super().setUp()
         self.signed_in()
 
+    def change(self, password, confirm=None, current="password1"):
+        return {
+            "current_password": current,
+            "password": password,
+            "confirm_password": password if confirm is None else confirm,
+        }
+
     def test_change_password(self):
-        response = self.post("/settings/password", password="new", confirm_password="new")
+        response = self.post("/settings/password", **self.change("new-password"))
 
         self.assertIn("密碼已更新", response.get_data(as_text=True))
         self.assertEqual(self.client.get("/restaurants/").status_code, 200)
 
         self.logout()
-        self.assertEqual(self.login(password="pw").request.path, "/login")
-        self.assertEqual(self.login(password="new").request.path, "/home")
+        self.assertEqual(self.login(password="password1").request.path, "/login")
+        self.assertEqual(self.login(password="new-password").request.path, "/home")
 
     def test_invalid_passwords_are_rejected(self):
         for password, confirm, message in [
-            ("new", "neW", "不一樣"),
+            ("new-password", "new-passworD", "不一樣"),
+            ("short", "short", "至少要 8 個字元"),
             ("   ", "   ", "請輸入密碼"),
         ]:
             with self.subTest(password=password, confirm=confirm):
                 response = self.post(
-                    "/settings/password", password=password, confirm_password=confirm
+                    "/settings/password", **self.change(password, confirm)
                 )
                 self.assertIn(message, response.get_data(as_text=True))
 
         self.logout()
-        self.assertEqual(self.login(password="pw").request.path, "/home")
+        self.assertEqual(self.login(password="password1").request.path, "/home")
+
+
+class CurrentPasswordTests(UsersTestCase):
+    def test_current_password_is_needed(self):
+        self.signed_in()
+        new = {"password": "new-password", "confirm_password": "new-password"}
+
+        for extra in ({}, {"current_password": "wrong"}):
+            with self.subTest(extra=extra):
+                response = self.post("/settings/password", **new, **extra)
+                self.assertIn("目前的密碼不正確", response.get_data(as_text=True))
+
+        self.logout()
+        self.assertEqual(self.login().request.path, "/home")
 
 
 class AvatarTests(UsersTestCase):

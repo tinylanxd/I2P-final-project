@@ -22,7 +22,7 @@ class BrowseTestCase(unittest.TestCase):
             }
         )
         self.alice = self.app.test_client()
-        self.alice.post("/register", data={"username": "alice", "password": "pw"})
+        self.alice.post("/register", data={"username": "alice", "password": "password1"})
         self.guest = self.app.test_client()
 
     def add(self, name, **extra):
@@ -117,7 +117,7 @@ class BrowseTestCase(unittest.TestCase):
         rid = self.add("甲", item_name=["一", "二", "三", "第四道"], item_price=["1"] * 4)
         for n in range(4):
             client = self.app.test_client()
-            client.post("/register", data={"username": f"user{n}", "password": "pw"})
+            client.post("/register", data={"username": f"user{n}", "password": "password1"})
             client.post(
                 f"/restaurants/{rid}/review",
                 data={"stars": "4", "review_comment": f"評語{n}"},
