@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="242 160 540 720">
+  <!-- 形狀取自 tools/make_icons.py（專案的 app 圖示），只改成綠色 -->
+  <g fill="#35e07f"><circle cx="512" cy="430" r="270"/><path d="M296 592H728L512 880Z"/></g>
+  <g fill="#0a0d0b"><rect x="410" y="260" width="36" height="180" rx="18"/><rect x="494" y="260" width="36" height="180" rx="18"/><rect x="578" y="260" width="36" height="180" rx="18"/><path d="M410 395H614V415a70 70 0 0 1-70 70H480a70 70 0 0 1-70-70Z"/><rect x="488" y="450" width="48" height="190" rx="24"/></g>
+</svg>
