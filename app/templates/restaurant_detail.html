@@ -2,9 +2,10 @@
 {% from "_macros.html" import rating, stars, map_link, actions, price_tag, visibility_badge %}
 {% block title %}{{ r.name or t('未命名餐廳') }}{% endblock %}
 {% block content %}
+{% if not g.user %}{% include "_guest_nav.html" %}{% endif %}
 <div class="page narrow">
   <div class="toolbar">
-    <a href="{{ url_for('restaurants.index') }}">{{ t('← 返回清單') }}</a>
+    <a href="{{ url_for('restaurants.index', scope=none if g.user else 'public') }}">{{ t('← 返回清單') }}</a>
   </div>
 
   <article class="item">
@@ -23,11 +24,14 @@
     {% if r.note %}<p>{{ r.note }}</p>{% endif %}
     <p class="meta">{{ t('我新增的') if r.user_id == me else t('分享者：{name}', name=r.owner.username) }}</p>
 
-    {{ actions(r, me, 'mine', fav_ids, saved_ids, 'detail') }}
+    {% if g.user %}{{ actions(r, me, 'mine', fav_ids, saved_ids, 'detail') }}{% endif %}
   </article>
 
   <section class="item" id="my-review">
     <h2>{{ t('我的評價') }}</h2>
+    {% if not g.user %}
+    <p><a href="{{ url_for('auth.login') }}">{{ t('登入後就能寫評價和收藏') }}</a></p>
+    {% else %}
     <form class="review-form" method="post"
           action="{{ url_for('restaurants.review', restaurant_id=r.id) }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -47,6 +51,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="secondary">{{ t('刪除我的評價') }}</button>
     </form>
+    {% endif %}
     {% endif %}
   </section>
 

@@ -1,0 +1,7 @@
+{# The top bar on the pages people can read without logging in. #}
+<nav class="top guest-nav">
+  <a class="brand" href="{{ url_for('restaurants.index', scope='public') }}">{{ t('美食地圖') }}</a>
+  {% include "_language.html" %}
+  <a href="{{ url_for('auth.login') }}">{{ t('登入') }}</a>
+  <a class="button" href="{{ url_for('auth.register') }}">{{ t('註冊') }}</a>
+</nav>

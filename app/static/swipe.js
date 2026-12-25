@@ -140,7 +140,7 @@
     var card = cards[0];
     if (busy || !card || !card.contains(event.target)) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (event.target.closest('a, button')) return; // links and buttons keep working
+    if (event.target.closest('a, button, summary')) return; // links and buttons keep working
     drag = { id: event.pointerId, x: event.clientX, dx: 0, card: card, moved: false };
     try { card.setPointerCapture(event.pointerId); } catch (error) { /* not supported */ }
   });

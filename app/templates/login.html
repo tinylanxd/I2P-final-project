@@ -17,5 +17,6 @@
   </label>
   <button>{{ t('登入') }}</button>
   <p>{{ t('還沒有帳號？') }}<a href="{{ url_for('auth.register') }}">{{ t('註冊') }}</a></p>
+  <p><a href="{{ url_for('restaurants.index', scope='public') }}">{{ t('先不登入，逛逛公用餐廳') }}</a></p>
 </form>
 {% endblock %}
