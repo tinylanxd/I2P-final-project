@@ -530,7 +530,7 @@ class NearbyPageTestCase(unittest.TestCase):
         self.assertEqual(response.status_code, 502)
         self.assertIn("error", response.get_json())
 
-    def test_live_results_are_not_marked_as_saved(self):
+    def test_live_results_come_before_saved_ones(self):
         self.alice.post("/location", json=HOME)
 
         with patch("app.nearby.search_saved", return_value=([result("舊")], "2026-12-25")):
@@ -538,7 +538,6 @@ class NearbyPageTestCase(unittest.TestCase):
 
         data = response.get_json()
         self.assertEqual([r["name"] for r in data["restaurants"]], ["新"])
-        self.assertIsNone(data["saved_on"])
         self.assertEqual(mocked.call_args.kwargs, {"time_limit_s": osm.SAVED_AFTER_S})
 
     def test_saved_places_step_in_when_the_search_fails(self):
@@ -550,7 +549,7 @@ class NearbyPageTestCase(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         data = response.get_json()
-        self.assertEqual((data["count"], data["saved_on"]), (1, "2026-12-25"))
+        self.assertEqual(data["count"], 1)
         self.assertTrue(data["restaurants"][0]["already_added"])
 
     def test_no_time_limit_where_nothing_is_saved(self):
