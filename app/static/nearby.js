@@ -11,6 +11,7 @@
   var searched = false;
   var found = []; // everything the last search returned
   var radiusM = 0;
+  var savedOn = null; // date of the saved data, when the live search failed
 
   function setStatus(text, isError) {
     status.textContent = text;
@@ -44,6 +45,11 @@
 
   function renderList(restaurants) {
     list.replaceChildren();
+    if (savedOn) {
+      var notice = el('p', 'message', t('地圖服務暫時無法使用，以下是 {date} 儲存的資料', { date: savedOn }));
+      notice.setAttribute('role', 'status');
+      list.appendChild(notice);
+    }
     restaurants.forEach(function (r) {
       var card = el('article', 'item');
 
@@ -140,6 +146,7 @@
       if (!response.ok) throw userError(data.error || t('搜尋失敗，請稍後再試'));
       found = data.restaurants;
       radiusM = data.radius_m;
+      savedOn = data.saved_on;
       show();
     } catch (error) {
       found = [];

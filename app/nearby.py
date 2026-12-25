@@ -1,7 +1,8 @@
 """Find restaurants near the user on OpenStreetMap and add them to "my restaurants".
 
 The user's position comes from location.py (the browser shares it, and it lives
-only in the session). The OpenStreetMap search itself is in osm.py.
+only in the session). The OpenStreetMap search itself is in osm.py. When it fails,
+places saved in a file are shown instead, where there are any (places.py).
 """
 
 from flask import Blueprint, current_app, render_template, request, session
@@ -10,7 +11,7 @@ from .auth import login_required
 from .i18n import t
 from .location import get_user_location, is_number
 from .models import Restaurant, db
-from .osm import RADIUS_M, OsmError, search_nearby
+from .osm import RADIUS_M, SAVED_AFTER_S, OsmError, search_nearby, search_saved
 from .picker import distance_m
 from .restaurants import LIMITS
 
@@ -90,14 +91,19 @@ def search():
         return {"error": t("沒有取得你的位置，請先允許瀏覽器定位")}, 400
 
     open_now_only = request.args.get("open_now", "").lower() in ("1", "true", "on")
+    circle = (location.latitude, location.longitude, RADIUS_M, open_now_only)
+    saved = search_saved(*circle)
+    saved_on = None  # set when the saved places are shown
     try:
         restaurants = search_nearby(
-            location.latitude, location.longitude, RADIUS_M, open_now_only
+            *circle, time_limit_s=None if saved is None else SAVED_AFTER_S
         )
     except OsmError as error:
         # Log only the kind of error: the position must never end up in the logs.
         current_app.logger.warning("OpenStreetMap search failed: %s", error)
-        return {"error": t("地圖服務暫時無法使用，請等一分鐘再試一次")}, 502
+        if saved is None:
+            return {"error": t("地圖服務暫時無法使用，請等一分鐘再試一次")}, 502
+        restaurants, saved_on = saved
 
     known = my_restaurant_rows(session["user_id"])
     for restaurant in restaurants:
@@ -107,7 +113,12 @@ def search():
             restaurant["latitude"],
             restaurant["longitude"],
         )
-    return {"radius_m": RADIUS_M, "count": len(restaurants), "restaurants": restaurants}
+    return {
+        "radius_m": RADIUS_M,
+        "count": len(restaurants),
+        "restaurants": restaurants,
+        "saved_on": saved_on,
+    }
 
 
 @bp.post("/add")

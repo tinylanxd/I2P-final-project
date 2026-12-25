@@ -32,6 +32,7 @@ SCRIPT_ENGLISH = {
     ),
     "搜尋中…": "Searching…",
     "請重新整理頁面，或重新登入後再試": "Please reload the page, or log in again and retry",
+    "地圖服務暫時無法使用，以下是 {date} 儲存的資料": "The map service is unavailable right now. These places were saved on {date}.",
     "搜尋失敗，請稍後再試": "The search failed. Please try again later.",
     "搜尋失敗，請檢查網路後再試": "The search failed. Please check your connection and try again.",
     "定位中…": "Getting your location…",

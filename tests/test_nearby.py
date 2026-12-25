@@ -1,6 +1,7 @@
 import re
 import sys
 import threading
+import time
 import unittest
 from datetime import datetime
 from unittest.mock import MagicMock, patch
@@ -316,6 +317,42 @@ class FetchTestCase(unittest.TestCase):
         self.assertEqual(asked, list(osm.OVERPASS_URLS[:2]))
 
 
+    def test_the_time_limit_ends_the_wait(self):
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def hang(*args, **kwargs):
+            release.wait(10)
+            raise TimeoutError
+
+        with patch.object(osm, "urlopen", side_effect=hang):
+            started = time.monotonic()
+            with self.assertRaises(OsmError):
+                osm.fetch_elements(25.0, 121.5, time_limit_s=0.1)
+
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_the_time_limit_without_threads(self):
+        with patch.dict(sys.modules, {"uwsgi": MagicMock()}):
+            with patch.object(osm, "urlopen", side_effect=TimeoutError()) as mocked:
+                with self.assertRaises(OsmError):
+                    osm.fetch_elements(25.0, 121.5, time_limit_s=5)
+                self.assertLessEqual(mocked.call_args.kwargs["timeout"], 5)
+                osm.clear_memory()
+                mocked.reset_mock()
+                with self.assertRaises(OsmError):
+                    osm.fetch_elements(25.0, 121.5, time_limit_s=0)
+                mocked.assert_not_called()
+
+    def test_with_a_time_limit_failed_servers_are_not_asked_again(self):
+        with patch.object(osm, "urlopen", side_effect=TimeoutError()) as mocked:
+            for _ in range(2):
+                with self.assertRaises(OsmError):
+                    osm.fetch_elements(25.0, 121.5, time_limit_s=5)
+
+        self.assertEqual(mocked.call_count, len(osm.OVERPASS_URLS))
+
+
 class CacheTestCase(unittest.TestCase):
     def setUp(self):
         osm.clear_memory()
@@ -492,6 +529,36 @@ class NearbyPageTestCase(unittest.TestCase):
 
         self.assertEqual(response.status_code, 502)
         self.assertIn("error", response.get_json())
+
+    def test_live_results_are_not_marked_as_saved(self):
+        self.alice.post("/location", json=HOME)
+
+        with patch("app.nearby.search_saved", return_value=([result("舊")], "2026-12-25")):
+            response, mocked = self.search(results=[result("新")])
+
+        data = response.get_json()
+        self.assertEqual([r["name"] for r in data["restaurants"]], ["新"])
+        self.assertIsNone(data["saved_on"])
+        self.assertEqual(mocked.call_args.kwargs, {"time_limit_s": osm.SAVED_AFTER_S})
+
+    def test_saved_places_step_in_when_the_search_fails(self):
+        self.alice.post("/location", json=HOME)
+        self.add(name="拉麵店")
+
+        with patch("app.nearby.search_saved", return_value=([result("拉麵店")], "2026-12-25")):
+            response, _ = self.search(side_effect=OsmError("down"))
+
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual((data["count"], data["saved_on"]), (1, "2026-12-25"))
+        self.assertTrue(data["restaurants"][0]["already_added"])
+
+    def test_no_time_limit_where_nothing_is_saved(self):
+        self.alice.post("/location", json=HOME)  # Taipei
+
+        _, mocked = self.search()
+
+        self.assertEqual(mocked.call_args.kwargs, {"time_limit_s": None})
 
     # ---- add ----
 

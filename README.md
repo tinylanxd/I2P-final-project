@@ -117,6 +117,20 @@ pip install -r requirements.txt
 
 漏掉翻譯時，畫面會顯示中文，`tests/test_language.py` 也會失敗。
 
+## 附近餐廳的備用資料
+
+「附近餐廳」會先即時查詢 OpenStreetMap。如果查詢失敗，或等了 8 秒還沒有結果，就改用專案內的 `app/data/nearby_places.db`，畫面會顯示這份資料的儲存日期。
+
+這份資料是清大（24.795, 120.994）周圍 5 公里的餐廳、咖啡廳和速食店。因為每次搜尋半徑 1.5 公里，所以距離中心 3.5 公里以內才能使用；在其他地方查詢失敗時，仍會顯示錯誤訊息。
+
+資料不會自動更新。想更新時執行下面的指令（需要網路），再 commit 這個檔案。下載失敗時會保留舊檔，稍後再試即可：
+
+```
+.venv\Scripts\python tools/build_places.py
+```
+
+資料來源是 [© OpenStreetMap 貢獻者](https://www.openstreetmap.org/copyright)，以 ODbL 授權。
+
 ## 測試
 
 ```

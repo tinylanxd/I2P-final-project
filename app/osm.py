@@ -19,6 +19,7 @@ from http.client import HTTPException
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+from . import places
 from .i18n import t
 from .picker import distance_m, format_distance
 
@@ -36,6 +37,8 @@ NEXT_SERVER_AFTER_S = 4
 # A server that failed is only a last resort for this long.
 SKIP_FAILED_S = 3 * 60
 RADIUS_M = 1500
+# Where saved places can step in (see places.py), stop waiting after this long.
+SAVED_AFTER_S = 8
 
 # Found places are reused for searches this close to an earlier one. Only the
 # position and the OpenStreetMap data are kept, in memory: no user, no disk, no log.
@@ -179,11 +182,11 @@ def _threads_work():
     return "uwsgi" not in sys.modules
 
 
-def _ask(url, body):
+def _ask(url, body, timeout=REQUEST_TIMEOUT_S):
     """(elements, None) from one server, or (None, description of the problem)."""
     request = Request(url, data=body, headers={"User-Agent": USER_AGENT})
     try:
-        with urlopen(request, timeout=REQUEST_TIMEOUT_S) as response:
+        with urlopen(request, timeout=timeout) as response:
             data = json.loads(response.read().decode("utf-8"))
         if not isinstance(data, dict):
             raise ValueError("unexpected answer")
@@ -200,17 +203,23 @@ def _ask(url, body):
     return data.get("elements", []), None
 
 
-def _ask_in_turn(urls, body, problems):
+def _ask_in_turn(urls, body, problems, deadline=None):
     """The first good answer, or None. Asks one server at a time."""
     for url in urls:
-        elements, problem = _ask(url, body)
+        timeout = REQUEST_TIMEOUT_S
+        if deadline is not None:
+            timeout = min(timeout, deadline - time.monotonic())
+            if timeout <= 0:
+                problems.append("time limit reached")
+                return None
+        elements, problem = _ask(url, body, timeout)
         if problem is None:
             return elements
         problems.append(problem)
     return None
 
 
-def _ask_overlapping(urls, body, problems):
+def _ask_overlapping(urls, body, problems, deadline=None):
     """The first good answer, or None. The next server is asked as soon as one
     fails, or after NEXT_SERVER_AFTER_S, while the slow one may still answer."""
     answers = queue.Queue()
@@ -227,9 +236,16 @@ def _ask_overlapping(urls, body, problems):
         if waiting:
             threading.Thread(target=work, args=(waiting.pop(0),), daemon=True).start()
             running += 1
+        timeout = NEXT_SERVER_AFTER_S if waiting else None
+        if deadline is not None:
+            left = max(0, deadline - time.monotonic())
+            timeout = left if timeout is None else min(timeout, left)
         try:
-            elements, problem = answers.get(timeout=NEXT_SERVER_AFTER_S if waiting else None)
+            elements, problem = answers.get(timeout=timeout)
         except queue.Empty:
+            if deadline is not None and time.monotonic() >= deadline:
+                problems.append("time limit reached")
+                return None
             continue
         running -= 1
         if problem is None:
@@ -238,11 +254,12 @@ def _ask_overlapping(urls, body, problems):
     return None
 
 
-def fetch_elements(lat, lon, radius_m=RADIUS_M):
+def fetch_elements(lat, lon, radius_m=RADIUS_M, time_limit_s=None):
     """The OpenStreetMap elements around a point, from the first server that answers.
 
     Servers that failed in the last SKIP_FAILED_S are asked only when all the
-    others fail too.
+    others fail too. With a time limit they are not asked at all, because the
+    caller has something else to show.
     """
     body = urlencode({"data": build_query(lat, lon, radius_m)}).encode()
     now = time.monotonic()
@@ -254,14 +271,20 @@ def fetch_elements(lat, lon, radius_m=RADIUS_M):
     healthy = [url for url in OVERPASS_URLS if url not in failed]
     ask = _ask_overlapping if _threads_work() else _ask_in_turn
     problems = []
+    deadline = None
+    if time_limit_s is not None:
+        deadline = now + time_limit_s
+        if not healthy:
+            problems.append("every server failed recently")
+        failed = []
     for urls in (healthy, failed):
-        elements = ask(urls, body, problems)
+        elements = ask(urls, body, problems, deadline)
         if elements is not None:
             return elements
     raise OsmError("; ".join(problems))
 
 
-def nearby_elements(lat, lon, radius_m=RADIUS_M):
+def nearby_elements(lat, lon, radius_m=RADIUS_M, time_limit_s=None):
     """Like fetch_elements, but reuses an earlier answer for (almost) the same place.
 
     The elements may lie up to CACHE_DISTANCE_M outside the radius: the query asks
@@ -276,7 +299,9 @@ def nearby_elements(lat, lon, radius_m=RADIUS_M):
                 and distance_m(lat, lon, cached_lat, cached_lon) <= CACHE_DISTANCE_M
             ):
                 return json.loads(zlib.decompress(packed))
-    elements = fetch_elements(lat, lon, radius_m + CACHE_DISTANCE_M)
+    elements = fetch_elements(
+        lat, lon, radius_m + CACHE_DISTANCE_M, time_limit_s=time_limit_s
+    )
     if elements:  # an empty answer may be a server problem, so ask again next time
         # Compressed, because a city centre has thousands of places.
         packed = zlib.compress(json.dumps(elements).encode())
@@ -308,15 +333,35 @@ def _coordinates(element):
     return None
 
 
-def search_nearby(lat, lon, radius_m=RADIUS_M, open_now_only=False, now=None):
+def search_nearby(
+    lat, lon, radius_m=RADIUS_M, open_now_only=False, now=None, time_limit_s=None
+):
     """Restaurants within radius_m metres of (lat, lon), nearest first.
 
     `now` is local time (defaults to Taiwan time). With open_now_only, only
-    places that are known to be open are kept.
+    places that are known to be open are kept. Raises OsmError when no server
+    answers (within time_limit_s, if given).
     """
+    elements = nearby_elements(lat, lon, radius_m, time_limit_s)
+    return _to_results(elements, lat, lon, radius_m, open_now_only, now)
+
+
+def search_saved(lat, lon, radius_m=RADIUS_M, open_now_only=False, now=None):
+    """Like search_nearby, but from the saved places: (results, date they were saved).
+
+    None if they do not cover the whole circle.
+    """
+    saved = places.find(lat, lon, radius_m)
+    if saved is None:
+        return None
+    elements, saved_on = saved
+    return _to_results(elements, lat, lon, radius_m, open_now_only, now), saved_on
+
+
+def _to_results(elements, lat, lon, radius_m, open_now_only, now):
     now = now or datetime.now(TAIWAN_TZ)
     results = []
-    for element in nearby_elements(lat, lon, radius_m):
+    for element in elements:
         tags = element.get("tags", {})
         name = tags.get("name") or tags.get("name:zh") or tags.get("name:en")
         coordinates = _coordinates(element)
