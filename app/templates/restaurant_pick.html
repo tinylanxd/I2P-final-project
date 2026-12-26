@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import rating, map_link, price_tag, review_link, friend_checkboxes %}
+{% from "_macros.html" import rating, map_link, price_tag, friend_checkboxes %}
 {% block title %}{{ t('隨機抽一間') }}{% endblock %}
 {% block content %}
 <div class="page narrow">
@@ -84,7 +84,6 @@
     <p class="meta">{{ t('我的餐廳') if r.user_id == me else t('分享者：{name}', name=r.owner.username) }}</p>
     {% if r.address %}<p>📍 {{ r.address }}</p>{% endif %}
     {% if r.address or r.latitude is not none %}<p>{{ map_link(r) }}</p>{% endif %}
-    <div class="actions">{{ review_link(r) }}</div>
   </article>
   {% endfor %}
   {% elif drawn %}

@@ -20,9 +20,10 @@
 {%- endmacro %}
 
 {% macro map_link(r) -%}
-{%- set url = map_url(r.name, r.address, r.latitude, r.longitude) -%}
-{%- if url -%}
-<a href="{{ url }}" target="_blank" rel="noopener noreferrer">{{ t('🗺 在地圖開啟') }}</a>
+{%- if r.latitude is not none and r.longitude is not none -%}
+<a href="https://www.google.com/maps?q={{ r.latitude }},{{ r.longitude }}" target="_blank" rel="noopener noreferrer">{{ t('🗺 在地圖開啟') }}</a>
+{%- elif r.address -%}
+<a href="https://www.google.com/maps/search/?api=1&amp;query={{ r.address|urlencode }}" target="_blank" rel="noopener noreferrer">{{ t('🗺 在地圖開啟') }}</a>
 {%- endif -%}
 {%- endmacro %}
 
@@ -58,11 +59,6 @@
 {% if r.note %}<p>{{ r.note }}</p>{% endif %}
 {% if r.address or r.latitude is not none %}<p>{{ map_link(r) }}</p>{% endif %}
 {% if r.user_id != me %}<p class="meta">{{ t('分享者：{name}', name=r.owner.username) }}</p>{% endif %}
-{%- endmacro %}
-
-{# Opens the restaurant page at its review form. #}
-{% macro review_link(r) -%}
-<a class="button secondary" href="{{ url_for('restaurants.detail', restaurant_id=r.id, _anchor='my-review') }}">{{ t('✎ 寫評價') }}</a>
 {%- endmacro %}
 
 {# friend_ids: the friends picked on the "friends" tab, so the redirect keeps them. #}
@@ -115,8 +111,6 @@
       <button class="secondary">{{ t('♡ 收藏') }}</button>
     </form>
   {% endif %}
-  {# The detail page already shows the review form itself. #}
-  {% if return_to != 'detail' %}{{ review_link(r) }}{% endif %}
 </div>
 {%- endmacro %}
 

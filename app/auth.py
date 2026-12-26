@@ -54,14 +54,6 @@ def validate_password(password):
     return None
 
 
-def log_in(user):
-    session.clear()
-    session["user_id"] = user.id
-    # Keep the login for 31 days after the last visit (Flask's default),
-    # so closing the home-screen app does not log the user out.
-    session.permanent = True
-
-
 @bp.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
@@ -82,9 +74,8 @@ def register():
                 db.session.rollback()
                 error = t("這個用戶名已被使用")
             else:
-                log_in(user)
-                flash(t("註冊成功，歡迎使用美食地圖"), "success")
-                return redirect(url_for("main.home"))
+                flash(t("註冊成功，請登入"), "success")
+                return redirect(url_for("auth.login"))
 
         flash(error, "error")
 
@@ -99,7 +90,11 @@ def login():
         user = db.session.scalar(db.select(User).filter_by(username=username))
 
         if user and check_password_hash(user.password_hash, password):
-            log_in(user)
+            session.clear()
+            session["user_id"] = user.id
+            # Keep the login for 31 days after the last visit (Flask's default),
+            # so closing the home-screen app does not log the user out.
+            session.permanent = True
             return redirect(url_for("main.home"))
 
         flash(t("用戶名或密碼錯誤"), "error")

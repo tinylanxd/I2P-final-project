@@ -26,7 +26,26 @@
     {{ actions(r, me, 'mine', fav_ids, saved_ids, 'detail') }}
   </article>
 
-  <section class="item" id="my-review">
+  <section class="item">
+    <h2>{{ t('菜單') }}</h2>
+    {% if r.menu_items %}
+    <table class="menu">
+      <thead><tr><th>{{ t('餐點') }}</th><th>{{ t('價格') }}</th></tr></thead>
+      <tbody>
+        {% for m in r.menu_items %}
+        <tr>
+          <td>{{ m.name }}</td>
+          <td>{% if m.price is not none %}NT$ {{ m.price }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="meta">{{ t('尚未新增餐點') }}</p>
+    {% endif %}
+  </section>
+
+  <section class="item">
     <h2>{{ t('我的評價') }}</h2>
     <form class="review-form" method="post"
           action="{{ url_for('restaurants.review', restaurant_id=r.id) }}">
@@ -47,25 +66,6 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button class="secondary">{{ t('刪除我的評價') }}</button>
     </form>
-    {% endif %}
-  </section>
-
-  <section class="item">
-    <h2>{{ t('菜單') }}</h2>
-    {% if r.menu_items %}
-    <table class="menu">
-      <thead><tr><th>{{ t('餐點') }}</th><th>{{ t('價格') }}</th></tr></thead>
-      <tbody>
-        {% for m in r.menu_items %}
-        <tr>
-          <td>{{ m.name }}</td>
-          <td>{% if m.price is not none %}NT$ {{ m.price }}{% else %}—{% endif %}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-    {% else %}
-    <p class="meta">{{ t('尚未新增餐點') }}</p>
     {% endif %}
   </section>
 
