@@ -23,12 +23,12 @@ class SocialTestCase(unittest.TestCase):
         self.client = self.app.test_client()
         # alice = 1, bob = 2, carol = 3
         for name in ("alice", "bob", "carol"):
-            self.client.post("/register", data={"username": name, "password": "password1"})
+            self.client.post("/register", data={"username": name, "password": "pw"})
         self.login("alice")
 
     def login(self, username):
         self.client.post("/logout")
-        self.client.post("/login", data={"username": username, "password": "password1"})
+        self.client.post("/login", data={"username": username, "password": "pw"})
 
     def post(self, path, **data):
         return self.client.post(path, data=data, follow_redirects=True)

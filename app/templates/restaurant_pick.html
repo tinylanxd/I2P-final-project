@@ -3,7 +3,7 @@
 {% block title %}{{ t('隨機抽一間') }}{% endblock %}
 {% block content %}
 <div class="page narrow">
-  <form class="card wide pick-form" method="get" action="{{ url_for('restaurants.pick', _anchor='pick-results') }}" id="pick-form">
+  <form class="card wide pick-form" method="get" action="{{ url_for('restaurants.pick') }}" id="pick-form">
     <h1>{{ t('🎲 隨機抽一間') }}</h1>
     {# Hidden, not the button's value: form.submit() in the script below does not send the button. #}
     <input type="hidden" name="draw" value="1">
@@ -61,22 +61,13 @@
     <p class="meta" id="pick-status" aria-live="polite"></p>
   </form>
 
-  <div id="pick-results"></div>
-  {% if results %}
-  {# Pure CSS (style.css): the dice rolls first, then the results fade in. #}
-  <div class="dice" aria-hidden="true">
-    <div class="dice-cube">
-      <span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-  </div>
-  {% endif %}
   {% if scope == 'friends' and drawn and friends and not chosen_ids %}
   <p class="meta">{{ t('沒有勾選好友，這次只從你自己的餐廳抽') }}</p>
   {% endif %}
   {% if error %}
   <p class="message error" role="alert">{{ error }}</p>
   {% elif results %}
-  <p class="meta pick-count">{{ t('符合條件的餐廳共 {count} 間，這次抽到 {drawn} 間（你想抽 {wanted} 間，但符合條件的只有這些）：', count=count, drawn=results|length, wanted=pick_count) if results|length < pick_count else t('符合條件的餐廳共 {count} 間，這次抽到 {drawn} 間：', count=count, drawn=results|length) }}</p>
+  <p class="meta">{{ t('符合條件的餐廳共 {count} 間，這次抽到 {drawn} 間（你想抽 {wanted} 間，但符合條件的只有這些）：', count=count, drawn=results|length, wanted=pick_count) if results|length < pick_count else t('符合條件的餐廳共 {count} 間，這次抽到 {drawn} 間：', count=count, drawn=results|length) }}</p>
   {% for result in results %}
   {% set r = result.restaurant %}
   <article class="item pick-result">

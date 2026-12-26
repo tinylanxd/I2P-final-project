@@ -17,7 +17,7 @@ class MobileFormsTestCase(unittest.TestCase):
             }
         )
         self.alice = self.app.test_client()
-        data = {"username": "alice", "password": "password1"}
+        data = {"username": "alice", "password": "pw"}
         self.alice.post("/register", data=data)
         self.alice.post("/login", data=data)
 

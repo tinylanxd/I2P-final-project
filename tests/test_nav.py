@@ -51,7 +51,7 @@ class NavTestCase(unittest.TestCase):
 
     def logged_in_client(self, username):
         client = self.app.test_client()
-        data = {"username": username, "password": "password1"}
+        data = {"username": username, "password": "pw"}
         client.post("/register", data=data)
         client.post("/login", data=data)
         return client
@@ -173,13 +173,12 @@ class NavTestCase(unittest.TestCase):
                     self.assertNotIn(word, html)
 
     def css_parts(self):
-        """Return (desktop rules, collapsed menu rules) of style.css as {selector: declarations}."""
+        """Return (desktop rules, phone rules) of style.css as {selector: declarations}."""
         response = self.app.test_client().get("/static/style.css")
         text = response.get_data(as_text=True)
         response.close()
         text = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
-        desktop, _, rest = text.partition("@media (max-width: 1080px)")
-        rest, _, _ = rest.partition("@media (max-width: 600px)")
+        desktop, _, rest = text.partition("@media (max-width: 600px)")
         phone = rest[rest.index("{") + 1 : rest.rindex("}")]
 
         def parse(css):
@@ -192,7 +191,7 @@ class NavTestCase(unittest.TestCase):
 
         return parse(desktop), parse(phone)
 
-    def test_toggle_shows_only_below_1080px(self):
+    def test_toggle_shows_only_on_phones(self):
         desktop, phone = self.css_parts()
 
         self.assertIn("display: none", desktop[".nav-toggle"])

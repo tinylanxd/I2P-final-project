@@ -94,7 +94,7 @@ class LocationTestCase(unittest.TestCase):
         self.assertEqual(self.client.delete("/location").status_code, 204)
 
     def test_logout_forgets_location(self):
-        credentials = {"username": "alice", "password": "password1"}
+        credentials = {"username": "alice", "password": "pw"}
         self.client.post("/register", data=credentials)
         self.client.post("/login", data=credentials)
         self.store(TAIPEI)
@@ -105,7 +105,7 @@ class LocationTestCase(unittest.TestCase):
         self.assertIsNone(self.stored_location())
 
     def test_login_forgets_location(self):
-        credentials = {"username": "alice", "password": "password1"}
+        credentials = {"username": "alice", "password": "pw"}
         self.client.post("/register", data=credentials)
         self.store(TAIPEI)
 

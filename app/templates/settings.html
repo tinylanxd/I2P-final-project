@@ -35,11 +35,8 @@
   <form class="card" method="post" action="{{ url_for('users.update_password') }}">
     <h2>{{ t('密碼') }}</h2>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>{{ t('目前的密碼') }}
-      <input name="current_password" type="password" autocomplete="current-password" required>
-    </label>
-    <label>{{ t('新密碼（至少 8 個字元）') }}
-      <input name="password" type="password" minlength="8" autocomplete="new-password" required>
+    <label>{{ t('新密碼') }}
+      <input name="password" type="password" autocomplete="new-password" required>
     </label>
     <label>{{ t('再輸入一次新密碼') }}
       <input name="confirm_password" type="password" autocomplete="new-password" required>

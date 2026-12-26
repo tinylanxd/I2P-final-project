@@ -117,7 +117,7 @@ class LanguageTestCase(unittest.TestCase):
 
     def login(self, username="alice", client=None):
         client = client or self.client
-        data = {"username": username, "password": "password1"}
+        data = {"username": username, "password": "pw"}
         client.post("/register", data=data)
         client.post("/login", data=data)
 
