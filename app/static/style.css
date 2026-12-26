@@ -1020,67 +1020,6 @@ form.inline {
   color: var(--accent);
 }
 
-/* ---- category chips, sorting and card previews on the list ---- */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-soft);
-  font-size: 0.85rem;
-}
-
-.chip:hover {
-  border-color: var(--accent);
-  text-decoration: none;
-}
-
-.chip[aria-current="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: #fff;
-}
-
-.list-status:empty {
-  display: none;
-}
-
-.preview {
-  margin-top: 10px;
-  font-size: 0.9rem;
-}
-
-.preview summary {
-  color: var(--accent);
-  cursor: pointer;
-}
-
-.preview .review {
-  padding: 8px 0;
-}
-
-.guest-nav {
-  margin-bottom: 28px;
-}
-
-.guest-nav .brand {
-  margin-right: auto;
-  padding-bottom: 0;
-}
-
-.guest-title + .meta {
-  margin: 4px 0 20px;
-}
-
 /* ---- restaurants on the profile page ---- */
 .profile-restaurants {
   margin-top: 40px;
@@ -1185,15 +1124,6 @@ form.inline {
     width: 44px;
   }
 
-  /* The search box gets its own line; sorting and the button go below. */
-  .search input[name="q"] {
-    flex-basis: 100%;
-  }
-
-  .search select {
-    flex: 1;
-  }
-
   .review-form select {
     flex-basis: 100%;
   }
@@ -1203,15 +1133,6 @@ form.inline {
   a.button,
   .check {
     min-height: 44px;
-  }
-
-  .chip,
-  .preview summary {
-    min-height: 44px;
-  }
-
-  .preview summary {
-    padding: 10px 0;
   }
 
   .toolbar a,

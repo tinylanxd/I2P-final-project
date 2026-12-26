@@ -2,21 +2,10 @@
 {% from "_macros.html" import summary, actions, friend_checkboxes %}
 {% block title %}{{ {'mine': t('我的餐廳'), 'public': t('公用餐廳'), 'favorites': t('我的收藏'), 'friends': t('和好友一起')}[scope] }}{% endblock %}
 {% block content %}
-{% if not g.user %}{% include "_guest_nav.html" %}{% endif %}
 <div class="page">
-  {% if not g.user %}
-  <h1 class="guest-title">{{ t('公用餐廳') }}</h1>
-  <p class="meta">{{ t('不用登入就能瀏覽。註冊後可以收藏、寫評價、新增餐廳和隨機抽一間。') }}</p>
-  {% endif %}
-  <form class="search" id="list-form" method="get" action="{{ url_for('restaurants.index') }}">
+  <form class="search" method="get" action="{{ url_for('restaurants.index') }}">
     <input type="hidden" name="scope" value="{{ scope }}">
-    {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
     <input name="q" value="{{ q }}" enterkeyhint="search" placeholder="{{ t('搜尋名稱、分類、餐點或地址') }}">
-    <select name="sort" aria-label="{{ t('排序方式') }}">
-      {% for value, label in sort_labels.items() %}
-      <option value="{{ value }}" {% if sort == value %}selected{% endif %}>{{ t(label) }}</option>
-      {% endfor %}
-    </select>
     <button>{{ t('搜尋') }}</button>
     {% if scope == 'friends' %}
     {% if friends %}
@@ -26,20 +15,6 @@
     {% endif %}
     {% endif %}
   </form>
-  <script src="{{ url_for('static', filename='list.js') }}" defer></script>
-  <p class="meta list-status" id="list-status" role="status">{{ sort_error or '' }}</p>
-
-  {% if categories %}
-  {% macro chip(label, value) -%}
-  <a class="chip" href="{{ url_for('restaurants.index', scope=scope, q=q or none, category=value or none, sort=sort if sort != 'newest' else none, friend=chosen_ids or none) }}"
-     {%- if category == value %} aria-current="true"{% endif %}>{{ label }}</a>
-  {%- endmacro %}
-  <nav class="chips" aria-label="{{ t('依分類篩選') }}">
-    {{ chip(t('全部'), '') }}
-    {% for name in categories %}{{ chip(name, name) }}
-    {% endfor %}
-  </nav>
-  {% endif %}
   {% if scope == 'friends' and friends %}
   <script src="{{ url_for('static', filename='friend_picker.js') }}" defer></script>
   {% endif %}
@@ -54,12 +29,12 @@
   <div class="cards">
   {% for r in restaurants %}
   <article class="item">
-    {{ summary(r, me, stats.get(r.id), t('我的餐廳') if scope == 'friends' and r.user_id == me else '', distances.get(r.id, '')) }}
-    {% if g.user %}{{ actions(r, me, scope, fav_ids, saved_ids, '', chosen_ids) }}{% endif %}
+    {{ summary(r, me, stats.get(r.id), t('我的餐廳') if scope == 'friends' and r.user_id == me else '') }}
+    {{ actions(r, me, scope, fav_ids, saved_ids, '', chosen_ids) }}
   </article>
   {% else %}
   <p class="empty">
-    {% if q or category %}{{ t('找不到符合的餐廳') }}
+    {% if q %}{{ t('找不到符合的餐廳') }}
     {% elif scope == 'public' %}{{ t('公用資料庫目前還沒有餐廳') }}
     {% elif scope == 'favorites' %}{{ t('還沒有收藏，到餐廳按「♡ 收藏」加入吧') }}
     {% else %}{{ t('還沒有餐廳，按上方「＋ 新增餐廳」開始吧') }}{% endif %}

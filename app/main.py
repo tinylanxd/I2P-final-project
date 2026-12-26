@@ -5,13 +5,7 @@ from flask import Blueprint, redirect, render_template, session, url_for
 from .auth import login_required
 from .models import Restaurant, db
 from .picker import weighted_sample
-from .restaurants import (
-    card_details,
-    disliked_ids,
-    rating_stats,
-    saved_source_ids,
-    visible_to,
-)
+from .restaurants import disliked_ids, rating_stats, saved_source_ids, visible_to
 
 bp = Blueprint("main", __name__)
 
@@ -59,12 +53,6 @@ def recommend(me):
     picks = weighted_sample(mine, weight, mine_count)
     picks += weighted_sample(others, weight, HOME_PICKS - len(picks))
     random.shuffle(picks)
-    # Load what the cards show, but only for the restaurants that were picked.
-    db.session.scalars(
-        db.select(Restaurant)
-        .where(Restaurant.id.in_([r.id for r in picks]))
-        .options(*card_details())
-    ).all()
     return picks, stats
 
 

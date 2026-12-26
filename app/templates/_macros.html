@@ -33,32 +33,9 @@
 {%- endif -%}
 {%- endmacro %}
 
-{# The rest of the menu and the latest reviews, opened on the card itself.
-   Nothing when the card already shows everything. #}
-{% macro preview(r) -%}
-{% if r.menu_items|length > 3 or r.reviews %}
-<details class="preview">
-  <summary>{{ t('預覽菜單與評價') }}</summary>
-  {% if r.menu_items|length > 3 %}
-  <ul class="menu-preview">
-    {% for m in r.menu_items %}
-    <li>{{ m.name }}{% if m.price is not none %} <span class="price">NT$ {{ m.price }}</span>{% endif %}</li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  {% for v in r.reviews[-3:]|reverse %}
-  <div class="review">
-    <strong>{{ v.user.username }}</strong> {{ stars(v.stars) }}
-    {% if v.comment %}<p>{{ v.comment }}</p>{% endif %}
-  </div>
-  {% endfor %}
-</details>
-{% endif %}
-{%- endmacro %}
-
 {# The body of a restaurant card on the list and home pages, without action buttons.
    `label` is an optional source tag such as 我的餐廳. #}
-{% macro summary(r, me, stat, label='', distance='') -%}
+{% macro summary(r, me, stat, label='') -%}
 <div class="item-head">
   <h2><a href="{{ url_for('restaurants.detail', restaurant_id=r.id) }}">{{ r.name or t('未命名餐廳') }}</a></h2>
   {% if r.category %}<span class="tag">{{ r.category }}</span>{% endif %}
@@ -67,7 +44,6 @@
   {% if label %}<span class="meta">{{ label }}</span>{% endif %}
 </div>
 <p>{{ rating(stat) }}</p>
-{% if distance %}<p>{{ t('🚶 距離{distance}', distance=distance) }}</p>{% endif %}
 {% if r.menu_items %}
 <ul class="menu-preview">
   {% for m in r.menu_items[:3] %}
@@ -78,7 +54,6 @@
   {% endif %}
 </ul>
 {% endif %}
-{{ preview(r) }}
 {% if r.address %}<p>📍 {{ r.address }}</p>{% endif %}
 {% if r.note %}<p>{{ r.note }}</p>{% endif %}
 {% if r.address or r.latitude is not none %}<p>{{ map_link(r) }}</p>{% endif %}
@@ -96,10 +71,6 @@
 <input type="hidden" name="scope" value="{{ scope }}">
 {%- for id in friend_ids %}
 <input type="hidden" name="friend" value="{{ id }}">
-{%- endfor %}
-{# The filters of the list page the button is on; see LIST_FILTERS. #}
-{%- for key in ('q', 'category', 'sort') if request.args.get(key) %}
-<input type="hidden" name="{{ key }}" value="{{ request.args.get(key) }}">
 {%- endfor %}
 {%- if return_to %}
 <input type="hidden" name="return_to" value="{{ return_to }}">

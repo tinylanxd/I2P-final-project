@@ -18,10 +18,7 @@
     <input name="name" maxlength="50" value="{{ form.name }}" autofocus>
   </label>
   <label>{{ t('分類（例如：拉麵、咖啡）') }}
-    <input name="category" maxlength="30" value="{{ form.category }}" list="category-list">
-    <datalist id="category-list">
-      {% for name in categories %}<option value="{{ name }}"></option>{% endfor %}
-    </datalist>
+    <input name="category" maxlength="30" value="{{ form.category }}">
   </label>
   <label>{{ t('價位（每人）') }}
     <select name="price_level">

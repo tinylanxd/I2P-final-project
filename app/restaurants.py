@@ -3,12 +3,10 @@ import re
 from itertools import zip_longest
 
 import sqlalchemy as sa
-from sqlalchemy.orm import joinedload, selectinload
 from flask import (
     Blueprint,
     abort,
     flash,
-    g,
     redirect,
     render_template,
     request,
@@ -34,7 +32,6 @@ from .picker import (
     DISTANCE_OPTIONS,
     MAX_PICK_COUNT,
     choose_many,
-    distance_m,
     format_distance,
     within_distance,
 )
@@ -51,11 +48,6 @@ SCOPE_LABELS = {
     "favorites": "我的收藏",
     "friends": "和好友一起",
 }
-
-SORT_LABELS = {"newest": "最新加入", "rating": "評分最高", "distance": "距離最近"}
-MAX_CATEGORY_CHIPS = 12
-# What a list page can be filtered by; kept when a button on it returns there.
-LIST_FILTERS = ("q", "category", "sort")
 
 # Form and query-string values ("1", "500", ...) mapped to their typed keys.
 PRICE_CHOICES = {str(level): level for level in PRICE_LEVELS}
@@ -299,51 +291,6 @@ def chosen_friends(me, raw_ids, friends=None):
     return [user for user in friends if user.id in wanted]
 
 
-def card_details():
-    """Loader options for everything a card shows, so a page of cards needs a
-    few queries in total instead of several per card."""
-    return (
-        joinedload(Restaurant.owner),
-        selectinload(Restaurant.menu_items),
-        selectinload(Restaurant.reviews).joinedload(Review.user),
-    )
-
-
-def categories_in(scope_stmt):
-    """The categories used in a scope_query() statement, most common first."""
-    ids = scope_stmt.with_only_columns(Restaurant.id)
-    return db.session.scalars(
-        db.select(Restaurant.category)
-        .where(Restaurant.id.in_(ids), Restaurant.category != "")
-        .group_by(Restaurant.category)
-        .order_by(sa.func.count().desc(), Restaurant.category)
-    ).all()
-
-
-def known_categories(me):
-    """Suggestions for the category field of the restaurant form."""
-    return categories_in(db.select(Restaurant).where(visible_to(me)))
-
-
-def distances_from(origin, restaurants):
-    """{restaurant_id: metres} for the restaurants that have coordinates."""
-    return {
-        r.id: distance_m(*origin, r.latitude, r.longitude)
-        for r in restaurants
-        if r.latitude is not None and r.longitude is not None
-    }
-
-
-def sort_restaurants(items, sort, stats, distances):
-    """Sort a newest-first list. Unrated or unlocated restaurants go last, and
-    equal ones stay newest first because sorted() is stable."""
-    if sort == "rating":
-        return sorted(items, key=lambda r: stats.get(r.id, (0, 0)), reverse=True)
-    if sort == "distance":
-        return sorted(items, key=lambda r: distances.get(r.id, math.inf))
-    return items
-
-
 def rating_stats(restaurant_ids):
     """{restaurant_id: (average stars, number of ratings)} for rated restaurants."""
     if not restaurant_ids:
@@ -500,22 +447,17 @@ def back_to_list(restaurant_id=None):
     scope = get_scope(request.form.get("scope"))
     # Keep the friends picked on the "friends" tab; index() re-checks them.
     friends = request.form.getlist("friend", type=int) if scope == "friends" else []
-    filters = {key: request.form.get(key) or None for key in LIST_FILTERS}
-    return redirect(
-        url_for("restaurants.index", scope=scope, friend=friends or None, **filters)
-    )
+    return redirect(url_for("restaurants.index", scope=scope, friend=friends or None))
 
 
 # ------------------------------------------------------------------ pages
 
 
 @bp.route("/")
+@login_required
 def index():
-    """The restaurant list. Without logging in, only the public tab opens."""
+    me = session["user_id"]
     scope = get_scope(request.args.get("scope"))
-    if g.user is None and scope != "public":
-        return redirect(url_for("auth.login"))
-    me = g.user.id if g.user else None
     q = request.args.get("q", "").strip()
     # Friends are only needed on the "friends" tab, so other tabs skip the query.
     friends, chosen_ids = [], []
@@ -524,13 +466,6 @@ def index():
         raw_ids = request.args.getlist("friend", type=int)
         chosen_ids = [user.id for user in chosen_friends(me, raw_ids, friends)]
     stmt = scope_query(scope, me, chosen_ids)
-
-    category = request.args.get("category", "").strip()
-    categories = categories_in(stmt)[:MAX_CATEGORY_CHIPS]
-    if category:
-        stmt = stmt.where(Restaurant.category == category)
-        if category not in categories:
-            categories.append(category)  # so the active filter is always shown
 
     if q:
         pattern = f"%{q}%"
@@ -543,37 +478,15 @@ def index():
             )
         )
 
-    items = db.session.scalars(
-        stmt.order_by(Restaurant.id.desc()).options(*card_details())
-    ).all()
-    stats = rating_stats([r.id for r in items])
-
-    sort = request.args.get("sort", "")
-    if sort not in SORT_LABELS:
-        sort = "newest"
-    distances, sort_error = {}, None
-    if sort == "distance":
-        location = get_user_location()
-        if location is None:
-            sort_error = t("無法取得你的位置，先依最新加入排序。請允許瀏覽器定位後再試一次")
-        else:
-            origin = (location.latitude, location.longitude)
-            distances = distances_from(origin, items)
-    items = sort_restaurants(items, sort, stats, distances)
+    items = db.session.scalars(stmt.order_by(Restaurant.id.desc())).all()
 
     return render_template(
         "restaurants.html",
         restaurants=items,
         scope=scope,
         q=q,
-        category=category,
-        categories=categories,
-        sort=sort,
-        sort_labels=SORT_LABELS,
-        sort_error=sort_error,
-        distances={rid: format_distance(m) for rid, m in distances.items()},
         me=me,
-        stats=stats,
+        stats=rating_stats([r.id for r in items]),
         fav_ids=favorite_ids(me),
         saved_ids=saved_source_ids(me),
         friends=friends,
@@ -637,17 +550,10 @@ def pick():
 
 
 @bp.route("/<int:restaurant_id>")
+@login_required
 def detail(restaurant_id):
-    """One restaurant. Without logging in, only public ones open."""
-    if g.user is None:
-        me = None
-        restaurant = db.session.get(Restaurant, restaurant_id)
-        if restaurant is None or not restaurant.is_public:
-            # The same answer for both, so guests cannot probe for private ones.
-            return redirect(url_for("auth.login"))
-    else:
-        me = g.user.id
-        restaurant = get_visible(restaurant_id)
+    me = session["user_id"]
+    restaurant = get_visible(restaurant_id)
     return render_template(
         "restaurant_detail.html",
         r=restaurant,
@@ -677,11 +583,7 @@ def new():
         flash(error, "error")
 
     return render_template(
-        "restaurant_form.html",
-        form=form,
-        heading=t("新增餐廳"),
-        submit_label=t("新增"),
-        categories=known_categories(me),
+        "restaurant_form.html", form=form, heading=t("新增餐廳"), submit_label=t("新增")
     )
 
 
@@ -703,11 +605,7 @@ def edit(restaurant_id):
         flash(error, "error")
 
     return render_template(
-        "restaurant_form.html",
-        form=form,
-        heading=t("編輯餐廳"),
-        submit_label=t("儲存"),
-        categories=known_categories(me),
+        "restaurant_form.html", form=form, heading=t("編輯餐廳"), submit_label=t("儲存")
     )
 
 

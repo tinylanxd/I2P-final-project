@@ -19,7 +19,7 @@ from werkzeug.security import generate_password_hash
 from .auth import login_required, validate_password, validate_username
 from .i18n import t
 from .models import Restaurant, User, db
-from .restaurants import card_details, rating_stats, visible_to
+from .restaurants import rating_stats, visible_to
 
 bp = Blueprint("users", __name__)
 
@@ -72,9 +72,7 @@ def profile_restaurants(owner_id, viewer):
         stmt = stmt.where(Restaurant.is_public.is_(True))
     else:
         stmt = stmt.where(visible_to(viewer.id))
-    return db.session.scalars(
-        stmt.order_by(Restaurant.id.desc()).options(*card_details())
-    ).all()
+    return db.session.scalars(stmt.order_by(Restaurant.id.desc())).all()
 
 
 @bp.route("/users/<int:user_id>")

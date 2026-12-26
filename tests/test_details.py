@@ -390,11 +390,10 @@ class DetailsTestCase(unittest.TestCase):
         self.assertEqual(self.detail(self.bob, public_id).status_code, 200)
         self.assertEqual(self.detail(self.bob, 999).status_code, 404)
 
-        guest = self.app.test_client()
-        self.assertEqual(self.detail(guest, public_id).status_code, 200)
-        for hidden_id in (private_id, 999):
-            response = self.detail(guest, hidden_id)
-            self.assertEqual(response.location, "/login")
+        response = self.app.test_client().get(
+            f"/restaurants/{public_id}", follow_redirects=True
+        )
+        self.assertEqual(response.request.path, "/login")
 
     def test_detail_page_forms_carry_csrf_token(self):
         self.add(self.alice, stars="4")
